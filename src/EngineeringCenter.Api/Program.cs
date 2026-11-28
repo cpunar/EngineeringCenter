@@ -1,3 +1,5 @@
+using EngineeringCenter.Api.Tenancy;
+using EngineeringCenter.Application.Tenancy;
 using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -6,11 +8,23 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// 0. Who is the current organization? (read from the login token)
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantProvider, HttpTenantProvider>();
+
 // 1. Add database connection
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 
 // 2. Add Authentication (JWT)
+// The signing key is a secret: it must come from user-secrets or an environment
+// variable (Jwt__Key), never from a file committed to git.
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+    throw new InvalidOperationException(
+        "Jwt:Key is missing or shorter than 32 characters. Set it with " +
+        "'dotnet user-secrets set \"Jwt:Key\" \"<random 32+ chars>\"' or the Jwt__Key environment variable.");
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -22,7 +36,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
 
         // --- ADDED LOGGING TO CATCH TOKEN ERRORS ---
@@ -40,11 +54,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddControllers();
+// Only the configured frontend origins may call the API (see Cors:Origins).
+var allowedOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>();
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    options.AddPolicy("Frontend", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyMethod()
               .AllowAnyHeader();
     });
@@ -52,8 +68,21 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Move existing data into the default organization and create the platform owner.
+// If the database has not been updated yet, the app still starts and says what to do.
+try
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await TenancyBootstrap.RunAsync(db, app.Configuration, app.Logger);
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "Tenancy setup failed. Did you run Update-Database?");
+}
 
-app.UseCors("AllowAll"); 
+
+app.UseCors("Frontend");
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 

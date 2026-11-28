@@ -6,9 +6,10 @@ using System.Threading.Tasks;
 
 namespace EngineeringCenter.Application.Entities
 {
-    public class Company
+    public class Company : ITenantEntity
     {
         public int Id { get; set; }
+        public int? OrganizationId { get; set; }
         public string Name { get; set; }
         public string? ContactInfo { get; set; }
         public string? Notes { get; set; }

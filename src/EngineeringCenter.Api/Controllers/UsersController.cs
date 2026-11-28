@@ -2,6 +2,7 @@
 using EngineeringCenter.Application.Enums;
 using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -23,6 +24,9 @@ namespace EngineeringCenter.Api.Controllers
         {
             _context = context;
         }
+
+        private static readonly PasswordHasher<EngineeringCenter.Application.Entities.User> Hasher = new();
+        private const int MinPasswordLength = 8;
 
         private string? CurrentUsername => User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
@@ -74,14 +78,27 @@ namespace EngineeringCenter.Api.Controllers
             if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
                 return BadRequest("Username already exists.");
 
+            if (dto.Role == UserRole.SuperAdmin)
+                return BadRequest("This role can't be assigned here.");
+
+            if (dto.DepartmentIds != null && dto.DepartmentIds.Any())
+            {
+                var ids = dto.DepartmentIds.Distinct().ToList();
+                if (await _context.Departments.CountAsync(d => ids.Contains(d.Id)) != ids.Count)
+                    return BadRequest("One or more departments are invalid.");
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < MinPasswordLength)
+                return BadRequest($"Password must be at least {MinPasswordLength} characters.");
+
             var user = new User
             {
                 Username = dto.Username,
-                PasswordHash = dto.Password, // We will hash this later
                 FullName = dto.FullName,
                 Role = dto.Role,
                 IsActive = true
             };
+            user.PasswordHash = Hasher.HashPassword(user, dto.Password);
 
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
@@ -111,6 +128,9 @@ namespace EngineeringCenter.Api.Controllers
 
             if (user == null) return NotFound("User not found.");
 
+            if (dto.Role == UserRole.SuperAdmin)
+                return BadRequest("This role can't be assigned here.");
+
             bool isSelf = string.Equals(user.Username, CurrentUsername, StringComparison.OrdinalIgnoreCase);
             bool wasActiveAdmin = user.IsActive && user.Role == UserRole.Admin;
             bool willBeActiveAdmin = dto.IsActive && dto.Role == UserRole.Admin;
@@ -129,7 +149,11 @@ namespace EngineeringCenter.Api.Controllers
 
             // Only change the password when a new one was sent
             if (!string.IsNullOrWhiteSpace(dto.Password))
-                user.PasswordHash = dto.Password; // We will hash this later (same as CreateUser)
+            {
+                if (dto.Password.Length < MinPasswordLength)
+                    return BadRequest($"Password must be at least {MinPasswordLength} characters.");
+                user.PasswordHash = Hasher.HashPassword(user, dto.Password);
+            }
 
             // Departments: null = leave unchanged, otherwise replace the whole set
             if (dto.DepartmentIds != null)

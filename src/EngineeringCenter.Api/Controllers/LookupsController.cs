@@ -143,7 +143,7 @@ namespace EngineeringCenter.Api.Controllers
             var isUsed = await _context.Devices.AnyAsync(d => d.MaintenanceCompanyId == id);
             if (isUsed) return BadRequest("لا يمكن حذف الشركة لأنها مرتبطة بأجهزة (Cannot delete, company is assigned to devices).");
 
-            var company = await _context.Companies.FindAsync(id);
+            var company = await _context.Companies.FirstOrDefaultAsync(e => e.Id == id);
             if (company == null) return NotFound();
 
             _context.Companies.Remove(company);
@@ -158,7 +158,7 @@ namespace EngineeringCenter.Api.Controllers
             var isUsed = await _context.Devices.AnyAsync(d => d.DeviceTypeId == id);
             if (isUsed) return BadRequest("لا يمكن حذف النوع لأنه مرتبط بأجهزة (Cannot delete, type is assigned to devices).");
 
-            var type = await _context.DeviceTypes.FindAsync(id);
+            var type = await _context.DeviceTypes.FirstOrDefaultAsync(e => e.Id == id);
             if (type == null) return NotFound();
 
             _context.DeviceTypes.Remove(type);
@@ -173,7 +173,7 @@ namespace EngineeringCenter.Api.Controllers
             var isUsed = await _context.Devices.AnyAsync(d => d.BrandId == id);
             if (isUsed) return BadRequest("لا يمكن حذف الماركة لأنها مرتبطة بأجهزة (Cannot delete, brand is assigned to devices).");
 
-            var brand = await _context.Brands.FindAsync(id);
+            var brand = await _context.Brands.FirstOrDefaultAsync(e => e.Id == id);
             if (brand == null) return NotFound();
 
             _context.Brands.Remove(brand);
@@ -190,25 +190,25 @@ namespace EngineeringCenter.Api.Controllers
 
             if (type == "companies")
             {
-                var company = await _context.Companies.FindAsync(id);
+                var company = await _context.Companies.FirstOrDefaultAsync(e => e.Id == id);
                 if (company == null) return NotFound();
                 company.Name = name;
             }
             else if (type == "types")
             {
-                var dType = await _context.DeviceTypes.FindAsync(id);
+                var dType = await _context.DeviceTypes.FirstOrDefaultAsync(e => e.Id == id);
                 if (dType == null) return NotFound();
                 dType.NameAr = name;
             }
             else if (type == "brands")
             {
-                var brand = await _context.Brands.FindAsync(id);
+                var brand = await _context.Brands.FirstOrDefaultAsync(e => e.Id == id);
                 if (brand == null) return NotFound();
                 brand.Name = name.ToUpper();
             }
             else if (type == "departments")
             {
-                var dept = await _context.Departments.FindAsync(id);
+                var dept = await _context.Departments.FirstOrDefaultAsync(e => e.Id == id);
                 if (dept == null) return NotFound();
                 if (await _context.Departments.AnyAsync(d => d.NameAr == name && d.Id != id))
                     return BadRequest("Another department already has this name.");

@@ -49,7 +49,7 @@ namespace EngineeringCenter.Api.Controllers
             if (dto == null || string.IsNullOrWhiteSpace(dto.NameAr))
                 return BadRequest("Department name is required.");
 
-            var department = await _context.Departments.FindAsync(id);
+            var department = await _context.Departments.FirstOrDefaultAsync(e => e.Id == id);
             if (department == null) return NotFound("Department not found.");
 
             var newName = dto.NameAr.Trim();
@@ -72,7 +72,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteDepartment(int id)
         {
-            var department = await _context.Departments.FindAsync(id);
+            var department = await _context.Departments.FirstOrDefaultAsync(e => e.Id == id);
             if (department == null) return NotFound("Department not found.");
 
             int deviceCount = await _context.Devices.CountAsync(d => d.DepartmentId == id);

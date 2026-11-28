@@ -39,14 +39,14 @@ export class DevicesComponent implements OnInit {
   isAddDeviceModalOpen = false;
   companies: any[] = []; 
   newDevice: any = { 
-    deviceTypeName: '', brandName: '', model: '', serial: '', notes: '', 
+    deviceTypeName: '', brandName: '', model: '', serial: '', notes: '', custodianName: '', custodianPhone: '',
     deviceState: 0, hasMaintenanceContract: false, maintenanceCompanyId: null     
   };
 
   isExportModalOpen = false;
   exportColumns = {
     ID: true, Type: true, Brand: true, Model: true, 
-    Serial: true, Department: true, State: true, Company: true, Notes: true
+    Serial: true, Department: true, State: true, Company: true, Notes: true, Custodian: true, Phone: true
   };
 
   constructor(private http: HttpClient) {}
@@ -163,7 +163,7 @@ export class DevicesComponent implements OnInit {
 
   saveDeviceDetails() {
     if (!this.deviceDetails) return;
-    const payload = { model: this.deviceDetails.model, serial: this.deviceDetails.serial, notes: this.deviceDetails.notes, deviceState: Number(this.deviceDetails.deviceState) };
+    const payload = { model: this.deviceDetails.model, serial: this.deviceDetails.serial, notes: this.deviceDetails.notes, custodianName: this.deviceDetails.custodianName, custodianPhone: this.deviceDetails.custodianPhone, deviceState: Number(this.deviceDetails.deviceState) };
     this.http.put(`http://localhost:5202/api/devices/${this.deviceDetails.id}`, payload).subscribe(() => {
       alert('تم الحفظ'); this.closeDetailsModal(); this.loadDevices(); 
     });

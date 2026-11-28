@@ -8,9 +8,10 @@ using System.Threading.Tasks;
 
 namespace EngineeringCenter.Application.Entities
 {
-    public class Device
+    public class Device : ITenantEntity
     {
         public int Id { get; set; }
+        public int? OrganizationId { get; set; }
         public string InternalId { get; set; } = null!;   // MEQ-0001
         public int DepartmentId { get; set; }
         public Department Department { get; set; } = null!;
@@ -35,6 +36,10 @@ namespace EngineeringCenter.Application.Entities
         public DateOnly? ContractEnd { get; set; }
 
         public string? Notes { get; set; }
+
+        // صاحب/ة العهدة and رقم التواصل: person responsible for the device (optional)
+        public string? CustodianName { get; set; }
+        public string? CustodianPhone { get; set; }
 
         public int? BuildingId { get; set; }
         public Building? Building { get; set; }

@@ -1,17 +1,27 @@
-﻿using EngineeringCenter.Application.Entities;
+using EngineeringCenter.Application.Entities;
+using EngineeringCenter.Application.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
+using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace EngineeringCenter.Infrastructure.Persistence
 {
     public class AppDbContext : DbContext
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+        private readonly ITenantProvider _tenant;
 
+        public AppDbContext(DbContextOptions<AppDbContext> options, ITenantProvider tenant) : base(options)
+        {
+            _tenant = tenant;
+        }
+
+        // Read by the query filters below. EF re-evaluates it for every query.
+        private int? CurrentOrganizationId => _tenant.OrganizationId;
+
+        public DbSet<Organization> Organizations => Set<Organization>();
         public DbSet<Department> Departments => Set<Department>();
         public DbSet<DeviceType> DeviceTypes => Set<DeviceType>();
         public DbSet<Brand> Brands => Set<Brand>();
@@ -28,6 +38,56 @@ namespace EngineeringCenter.Infrastructure.Persistence
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
             base.OnModelCreating(modelBuilder);
+
+            // Every table that implements ITenantEntity gets the same two rules.
+            var method = typeof(AppDbContext).GetMethod(nameof(ConfigureTenant), BindingFlags.NonPublic | BindingFlags.Instance)!;
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes()
+                         .Where(t => typeof(ITenantEntity).IsAssignableFrom(t.ClrType))
+                         .Select(t => t.ClrType)
+                         .ToList())
+            {
+                method.MakeGenericMethod(entityType).Invoke(this, new object[] { modelBuilder });
+            }
+        }
+
+        private void ConfigureTenant<T>(ModelBuilder modelBuilder) where T : class, ITenantEntity
+        {
+            // Rule 1: a request only ever sees rows of its own organization.
+            // No organization on the request = no rows (fails closed).
+            modelBuilder.Entity<T>().HasQueryFilter(e =>
+                CurrentOrganizationId != null && e.OrganizationId == CurrentOrganizationId);
+
+            // Rule 2: every row points at a real organization.
+            modelBuilder.Entity<T>()
+                .HasOne<Organization>()
+                .WithMany()
+                .HasForeignKey(e => e.OrganizationId)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
+
+        // New rows are stamped with the current organization automatically.
+        private void StampOrganization()
+        {
+            var orgId = _tenant.OrganizationId;
+            if (orgId == null) return;
+
+            foreach (var entry in ChangeTracker.Entries<ITenantEntity>())
+            {
+                if (entry.State == EntityState.Added && entry.Entity.OrganizationId == null)
+                    entry.Entity.OrganizationId = orgId;
+            }
+        }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            StampOrganization();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            StampOrganization();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
     }
 }

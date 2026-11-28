@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,7 +24,16 @@ namespace EngineeringCenter.Api.Controllers
             _context = context;
         }
 
+        // Only these file types may be uploaded (uploads are served as static files,
+        // so anything executable or HTML/SVG must never be accepted).
+        private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xls", ".xlsx", ".txt"
+        };
+        private const long MaxUploadBytes = 20 * 1024 * 1024; // 20 MB
+
         [HttpPost("upload")]
+        [RequestSizeLimit(MaxUploadBytes)]
         public async Task<IActionResult> UploadDocument(
             [FromForm] IFormFile file,
             [FromForm] int deviceId,
@@ -31,6 +41,12 @@ namespace EngineeringCenter.Api.Controllers
         {
             if (file == null || file.Length == 0)
                 return BadRequest("No file uploaded.");
+
+            if (file.Length > MaxUploadBytes)
+                return BadRequest("File is too large (max 20 MB).");
+
+            if (!AllowedExtensions.Contains(Path.GetExtension(file.FileName)))
+                return BadRequest("File type not allowed.");
 
             // 1. Find or create the Document Type
             var docType = await _context.DocumentTypes.FirstOrDefaultAsync(t => t.NameAr == documentTypeName);
@@ -42,11 +58,11 @@ namespace EngineeringCenter.Api.Controllers
             }
 
             // 2. Find the Device to get its InternalId
-            var device = await _context.Devices.FindAsync(deviceId);
+            var device = await _context.Devices.FirstOrDefaultAsync(e => e.Id == deviceId);
             if (device == null) return NotFound("Device not found.");
 
             // 3. Create the safe folder
-            string uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", device.InternalId);
+            string uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", (device.OrganizationId ?? 0).ToString(), device.InternalId);
             if (!Directory.Exists(uploadsFolder))
             {
                 Directory.CreateDirectory(uploadsFolder);
@@ -61,6 +77,10 @@ namespace EngineeringCenter.Api.Controllers
                 await file.CopyToAsync(stream);
             }
 
+            // Who is uploading? (was hard-coded to user 1)
+            var username = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var uploader = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
+
             // 5. Save the record to the Database
             var document = new Document
             {
@@ -68,10 +88,10 @@ namespace EngineeringCenter.Api.Controllers
                 DepartmentId = device.DepartmentId,
                 DeviceId = device.Id,
                 DocumentTypeId = docType.Id,
-                FilePath = $"/uploads/{device.InternalId}/{uniqueFileName}",
-                OriginalFileName = file.FileName,
+                FilePath = $"/uploads/{device.OrganizationId ?? 0}/{device.InternalId}/{uniqueFileName}",
+                OriginalFileName = Path.GetFileName(file.FileName),
                 DisplayNameAr = $"{device.InternalId} - {documentTypeName}",
-                UploadedByUserId = 1 // We will change this to the logged-in user later
+                UploadedByUserId = uploader?.Id
             };
 
             _context.Documents.Add(document);
@@ -83,7 +103,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteDocument(int id)
         {
-            var document = await _context.Documents.FindAsync(id);
+            var document = await _context.Documents.FirstOrDefaultAsync(e => e.Id == id);
             if (document == null) return NotFound();
 
             // 1. Delete the physical file from the disk

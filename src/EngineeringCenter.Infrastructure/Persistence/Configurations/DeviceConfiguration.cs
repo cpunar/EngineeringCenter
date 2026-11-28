@@ -11,11 +11,13 @@ namespace EngineeringCenter.Infrastructure.Persistence.Configurations
             b.HasKey(x => x.Id);
 
             b.Property(x => x.InternalId).HasMaxLength(20).IsRequired();
-            b.HasIndex(x => x.InternalId).IsUnique();
+            b.HasIndex(x => new { x.OrganizationId, x.InternalId }).IsUnique();
 
             b.Property(x => x.Model).HasMaxLength(200).IsRequired();
             b.Property(x => x.Serial).HasMaxLength(100);
             b.Property(x => x.Notes).HasMaxLength(2000);
+            b.Property(x => x.CustodianName).HasMaxLength(200);
+            b.Property(x => x.CustodianPhone).HasMaxLength(50);
 
             b.Property(x => x.DeviceState).HasConversion<int>();
             b.Property(x => x.WarrantyStatus).HasConversion<int>();

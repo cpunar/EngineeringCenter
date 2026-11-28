@@ -6,9 +6,10 @@ using System.Threading.Tasks;
 
 namespace EngineeringCenter.Application.Entities
 {
-    public class Document
+    public class Document : ITenantEntity
     {
         public int Id { get; set; }
+        public int? OrganizationId { get; set; }
         public string InternalId { get; set; } = null!;   // DOC-0000007
 
         public int DepartmentId { get; set; }

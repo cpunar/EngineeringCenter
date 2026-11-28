@@ -38,10 +38,14 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
-                        .IsUnique();
+                    b.HasIndex("OrganizationId", "Name")
+                        .IsUnique()
+                        .HasFilter("[OrganizationId] IS NOT NULL");
 
                     b.ToTable("Brands");
                 });
@@ -70,10 +74,14 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
-                        .IsUnique();
+                    b.HasIndex("OrganizationId", "Code")
+                        .IsUnique()
+                        .HasFilter("[OrganizationId] IS NOT NULL");
 
                     b.ToTable("Buildings");
                 });
@@ -101,10 +109,14 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
-                        .IsUnique();
+                    b.HasIndex("OrganizationId", "Name")
+                        .IsUnique()
+                        .HasFilter("[OrganizationId] IS NOT NULL");
 
                     b.ToTable("Companies");
                 });
@@ -137,10 +149,14 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
-                        .IsUnique();
+                    b.HasIndex("OrganizationId", "Code")
+                        .IsUnique()
+                        .HasFilter("[OrganizationId] IS NOT NULL");
 
                     b.ToTable("Departments");
                 });
@@ -167,6 +183,14 @@ namespace EngineeringCenter.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("CustodianName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CustodianPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("DepartmentId")
                         .HasColumnType("int");
@@ -200,6 +224,9 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("RoomId")
                         .HasColumnType("int");
 
@@ -228,14 +255,15 @@ namespace EngineeringCenter.Infrastructure.Migrations
 
                     b.HasIndex("DeviceTypeId");
 
-                    b.HasIndex("InternalId")
-                        .IsUnique();
-
                     b.HasIndex("MaintenanceCompanyId");
 
                     b.HasIndex("RoomId");
 
                     b.HasIndex("Serial");
+
+                    b.HasIndex("OrganizationId", "InternalId")
+                        .IsUnique()
+                        .HasFilter("[OrganizationId] IS NOT NULL");
 
                     b.ToTable("Devices");
                 });
@@ -268,10 +296,14 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
-                        .IsUnique();
+                    b.HasIndex("OrganizationId", "Code")
+                        .IsUnique()
+                        .HasFilter("[OrganizationId] IS NOT NULL");
 
                     b.ToTable("DeviceTypes");
                 });
@@ -314,6 +346,9 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
                     b.Property<string>("OriginalFileName")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -329,10 +364,11 @@ namespace EngineeringCenter.Infrastructure.Migrations
 
                     b.HasIndex("DocumentTypeId");
 
-                    b.HasIndex("InternalId")
-                        .IsUnique();
-
                     b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("OrganizationId", "InternalId")
+                        .IsUnique()
+                        .HasFilter("[OrganizationId] IS NOT NULL");
 
                     b.ToTable("Documents");
                 });
@@ -365,12 +401,53 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
-                        .IsUnique();
+                    b.HasIndex("OrganizationId", "Code")
+                        .IsUnique()
+                        .HasFilter("[OrganizationId] IS NOT NULL");
 
                     b.ToTable("DocumentTypes");
+                });
+
+            modelBuilder.Entity("EngineeringCenter.Application.Entities.Organization", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContactInfo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("SubscriptionEnd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Organizations");
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Room", b =>
@@ -392,7 +469,12 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
 
                     b.HasIndex("BuildingId", "Name")
                         .IsUnique();
@@ -418,6 +500,9 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("OrganizationId")
+                        .HasColumnType("int");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -431,6 +516,8 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
 
                     b.HasIndex("Username")
                         .IsUnique();
@@ -451,6 +538,38 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.HasIndex("DepartmentId");
 
                     b.ToTable("UserDepartments");
+                });
+
+            modelBuilder.Entity("EngineeringCenter.Application.Entities.Brand", b =>
+                {
+                    b.HasOne("EngineeringCenter.Application.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("EngineeringCenter.Application.Entities.Building", b =>
+                {
+                    b.HasOne("EngineeringCenter.Application.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("EngineeringCenter.Application.Entities.Company", b =>
+                {
+                    b.HasOne("EngineeringCenter.Application.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("EngineeringCenter.Application.Entities.Department", b =>
+                {
+                    b.HasOne("EngineeringCenter.Application.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Device", b =>
@@ -483,6 +602,11 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .HasForeignKey("MaintenanceCompanyId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("EngineeringCenter.Application.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("EngineeringCenter.Application.Entities.Room", "Room")
                         .WithMany("Devices")
                         .HasForeignKey("RoomId")
@@ -499,6 +623,14 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.Navigation("MaintenanceCompany");
 
                     b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("EngineeringCenter.Application.Entities.DeviceType", b =>
+                {
+                    b.HasOne("EngineeringCenter.Application.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Document", b =>
@@ -520,6 +652,11 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("EngineeringCenter.Application.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("EngineeringCenter.Application.Entities.User", "UploadedBy")
                         .WithMany("UploadedDocuments")
                         .HasForeignKey("UploadedByUserId")
@@ -534,6 +671,14 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.Navigation("UploadedBy");
                 });
 
+            modelBuilder.Entity("EngineeringCenter.Application.Entities.DocumentType", b =>
+                {
+                    b.HasOne("EngineeringCenter.Application.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Room", b =>
                 {
                     b.HasOne("EngineeringCenter.Application.Entities.Building", "Building")
@@ -542,7 +687,20 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("EngineeringCenter.Application.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Building");
+                });
+
+            modelBuilder.Entity("EngineeringCenter.Application.Entities.User", b =>
+                {
+                    b.HasOne("EngineeringCenter.Application.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.UserDepartment", b =>

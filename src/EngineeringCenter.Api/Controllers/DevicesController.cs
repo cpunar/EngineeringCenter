@@ -189,6 +189,8 @@ namespace EngineeringCenter.Api.Controllers
                     device.Model,
                     device.Serial,
                     device.Notes,
+                    device.CustodianName,
+                    device.CustodianPhone,
                     device.DeviceState,
                     device.HasMaintenanceContract,
                     device.WarrantyEnd,
@@ -216,6 +218,8 @@ namespace EngineeringCenter.Api.Controllers
             device.Model = dto.Model;
             device.Serial = dto.Serial;
             device.Notes = dto.Notes;
+            device.CustodianName = string.IsNullOrWhiteSpace(dto.CustodianName) ? null : dto.CustodianName.Trim();
+            device.CustodianPhone = string.IsNullOrWhiteSpace(dto.CustodianPhone) ? null : dto.CustodianPhone.Trim();
             device.DeviceState = dto.DeviceState;
             device.UpdatedAt = DateTime.UtcNow;
 
@@ -276,6 +280,10 @@ namespace EngineeringCenter.Api.Controllers
                 deptId = allowedDeptIds[0];
             }
 
+            if (dto.MaintenanceCompanyId.HasValue &&
+                !await _context.Companies.AnyAsync(c => c.Id == dto.MaintenanceCompanyId.Value))
+                return BadRequest("Please choose a valid maintenance company.");
+
             var lastDevice = await _context.Devices.OrderByDescending(d => d.Id).FirstOrDefaultAsync();
             int nextId = lastDevice != null ? lastDevice.Id + 1 : 1;
             string newInternalId = $"MEQ-{nextId:D4}";
@@ -313,6 +321,8 @@ namespace EngineeringCenter.Api.Controllers
                 Model = string.IsNullOrEmpty(dto.Model) ? "UNKNOWN" : dto.Model.ToUpper(),
                 Serial = dto.Serial,
                 Notes = dto.Notes,
+                CustodianName = string.IsNullOrWhiteSpace(dto.CustodianName) ? null : dto.CustodianName.Trim(),
+                CustodianPhone = string.IsNullOrWhiteSpace(dto.CustodianPhone) ? null : dto.CustodianPhone.Trim(),
                 DeviceState = dto.DeviceState,
                 HasMaintenanceContract = dto.HasMaintenanceContract,
                 MaintenanceCompanyId = dto.MaintenanceCompanyId
@@ -429,6 +439,8 @@ namespace EngineeringCenter.Api.Controllers
             if (request.Columns.Contains("State")) worksheet.Cell(1, col++).Value = "الحالة (State)";
             if (request.Columns.Contains("Company")) worksheet.Cell(1, col++).Value = "الشركة (Company)";
             if (request.Columns.Contains("Notes")) worksheet.Cell(1, col++).Value = "ملاحظات (Notes)";
+            if (request.Columns.Contains("Custodian")) worksheet.Cell(1, col++).Value = "صاحب/ة العهدة (Custodian)";
+            if (request.Columns.Contains("Phone")) worksheet.Cell(1, col++).Value = "رقم التواصل (Contact)";
 
             int row = 2;
             foreach (var d in devices)
@@ -443,6 +455,8 @@ namespace EngineeringCenter.Api.Controllers
                 if (request.Columns.Contains("State")) worksheet.Cell(row, col++).Value = d.DeviceState.ToString();
                 if (request.Columns.Contains("Company")) worksheet.Cell(row, col++).Value = d.MaintenanceCompany?.Name ?? "";
                 if (request.Columns.Contains("Notes")) worksheet.Cell(row, col++).Value = d.Notes;
+                if (request.Columns.Contains("Custodian")) worksheet.Cell(row, col++).Value = d.CustodianName ?? "";
+                if (request.Columns.Contains("Phone")) worksheet.Cell(row, col++).Value = d.CustodianPhone ?? "";
                 row++;
             }
 
@@ -465,6 +479,8 @@ namespace EngineeringCenter.Api.Controllers
         public string? Model { get; set; }
         public string? Serial { get; set; }
         public string? Notes { get; set; }
+        public string? CustodianName { get; set; }
+        public string? CustodianPhone { get; set; }
         public DeviceState DeviceState { get; set; }
         public bool HasMaintenanceContract { get; set; }
         public int? MaintenanceCompanyId { get; set; }
@@ -475,6 +491,8 @@ namespace EngineeringCenter.Api.Controllers
         public string Model { get; set; } = string.Empty;
         public string? Serial { get; set; }
         public string? Notes { get; set; }
+        public string? CustodianName { get; set; }
+        public string? CustodianPhone { get; set; }
         public DeviceState DeviceState { get; set; }
     }
 
