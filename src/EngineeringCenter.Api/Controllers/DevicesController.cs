@@ -189,6 +189,8 @@ namespace EngineeringCenter.Api.Controllers
                     device.Model,
                     device.Serial,
                     device.Notes,
+                    device.CustodianName,
+                    device.CustodianPhone,
                     device.DeviceState,
                     device.HasMaintenanceContract,
                     device.WarrantyEnd,
@@ -216,6 +218,8 @@ namespace EngineeringCenter.Api.Controllers
             device.Model = dto.Model;
             device.Serial = dto.Serial;
             device.Notes = dto.Notes;
+            device.CustodianName = string.IsNullOrWhiteSpace(dto.CustodianName) ? null : dto.CustodianName.Trim();
+            device.CustodianPhone = string.IsNullOrWhiteSpace(dto.CustodianPhone) ? null : dto.CustodianPhone.Trim();
             device.DeviceState = dto.DeviceState;
             device.UpdatedAt = DateTime.UtcNow;
 
@@ -317,6 +321,8 @@ namespace EngineeringCenter.Api.Controllers
                 Model = string.IsNullOrEmpty(dto.Model) ? "UNKNOWN" : dto.Model.ToUpper(),
                 Serial = dto.Serial,
                 Notes = dto.Notes,
+                CustodianName = string.IsNullOrWhiteSpace(dto.CustodianName) ? null : dto.CustodianName.Trim(),
+                CustodianPhone = string.IsNullOrWhiteSpace(dto.CustodianPhone) ? null : dto.CustodianPhone.Trim(),
                 DeviceState = dto.DeviceState,
                 HasMaintenanceContract = dto.HasMaintenanceContract,
                 MaintenanceCompanyId = dto.MaintenanceCompanyId
@@ -469,6 +475,8 @@ namespace EngineeringCenter.Api.Controllers
         public string? Model { get; set; }
         public string? Serial { get; set; }
         public string? Notes { get; set; }
+        public string? CustodianName { get; set; }
+        public string? CustodianPhone { get; set; }
         public DeviceState DeviceState { get; set; }
         public bool HasMaintenanceContract { get; set; }
         public int? MaintenanceCompanyId { get; set; }
@@ -479,6 +487,8 @@ namespace EngineeringCenter.Api.Controllers
         public string Model { get; set; } = string.Empty;
         public string? Serial { get; set; }
         public string? Notes { get; set; }
+        public string? CustodianName { get; set; }
+        public string? CustodianPhone { get; set; }
         public DeviceState DeviceState { get; set; }
     }
 

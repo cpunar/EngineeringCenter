@@ -37,6 +37,10 @@ namespace EngineeringCenter.Application.Entities
 
         public string? Notes { get; set; }
 
+        // صاحب/ة العهدة and رقم التواصل: person responsible for the device (optional)
+        public string? CustodianName { get; set; }
+        public string? CustodianPhone { get; set; }
+
         public int? BuildingId { get; set; }
         public Building? Building { get; set; }
         public int? RoomId { get; set; }

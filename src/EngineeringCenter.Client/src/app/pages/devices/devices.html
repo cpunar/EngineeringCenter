@@ -107,6 +107,8 @@
       <div *ngIf="deviceDetails" style="display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 20px;">
         <div style="flex: 1 1 45%;"><label class="form-label">الموديل:</label><input type="text" class="form-control" [(ngModel)]="deviceDetails.model" /></div>
         <div style="flex: 1 1 45%;"><label class="form-label">السيريال:</label><input type="text" class="form-control" [(ngModel)]="deviceDetails.serial" /></div>
+        <div style="flex: 1 1 45%;"><label class="form-label">صاحب/ة العهدة:</label><input type="text" class="form-control" [(ngModel)]="deviceDetails.custodianName" /></div>
+        <div style="flex: 1 1 45%;"><label class="form-label">رقم التواصل:</label><input type="tel" class="form-control" dir="ltr" [(ngModel)]="deviceDetails.custodianPhone" /></div>
         <div style="flex: 1 1 45%;"><label class="form-label">الحالة:</label><select class="form-control" [(ngModel)]="deviceDetails.deviceState"><option [ngValue]="0">في الخدمة</option><option [ngValue]="1">عطلان</option><option [ngValue]="2">تحت التقييم</option><option [ngValue]="3">خارج المستشفى - صيانة</option><option [ngValue]="4">خارج الخدمة</option></select></div>
       </div>
       <h4 style="border-bottom: 1px solid #ccc; padding-bottom: 10px;">المستندات المرفقة</h4>
@@ -125,6 +127,8 @@
       <div style="margin-bottom: 15px;"><label class="form-label">الماركة *</label><input type="text" class="form-control" [(ngModel)]="newDevice.brandName" /></div>
       <div style="margin-bottom: 15px;"><label class="form-label">الموديل</label><input type="text" class="form-control" [(ngModel)]="newDevice.model" /></div>
       <div style="margin-bottom: 15px;"><label class="form-label">السيريال</label><input type="text" class="form-control" [(ngModel)]="newDevice.serial" /></div>
+      <div style="margin-bottom: 15px;"><label class="form-label">صاحب/ة العهدة</label><input type="text" class="form-control" [(ngModel)]="newDevice.custodianName" /></div>
+      <div style="margin-bottom: 15px;"><label class="form-label">رقم التواصل</label><input type="tel" class="form-control" dir="ltr" [(ngModel)]="newDevice.custodianPhone" /></div>
       <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;"><button (click)="closeAddDeviceModal()" class="btn btn-red">إلغاء</button><button (click)="saveNewDevice()" class="btn btn-green">حفظ</button></div>
     </div>
   </div>
