@@ -46,7 +46,7 @@ export class DevicesComponent implements OnInit {
   isExportModalOpen = false;
   exportColumns = {
     ID: true, Type: true, Brand: true, Model: true, 
-    Serial: true, Department: true, State: true, Company: true, Notes: true
+    Serial: true, Department: true, State: true, Company: true, Notes: true, Custodian: true, Phone: true
   };
 
   constructor(private http: HttpClient) {}

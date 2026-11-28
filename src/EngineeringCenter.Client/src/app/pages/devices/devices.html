@@ -148,6 +148,8 @@
         <label><input type="checkbox" [(ngModel)]="exportColumns.State" /> الحالة</label>
         <label><input type="checkbox" [(ngModel)]="exportColumns.Company" /> الشركة</label>
         <label><input type="checkbox" [(ngModel)]="exportColumns.Notes" /> ملاحظات</label>
+        <label><input type="checkbox" [(ngModel)]="exportColumns.Custodian" /> صاحب/ة العهدة</label>
+        <label><input type="checkbox" [(ngModel)]="exportColumns.Phone" /> رقم التواصل</label>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 10px;"><button (click)="closeExportModal()" class="btn btn-red">إلغاء</button><button (click)="downloadExcel()" class="btn btn-green">تصدير</button></div>
     </div>

@@ -49,6 +49,18 @@ namespace EngineeringCenter.Api.Controllers
 
             var devicesToAdd = new List<Device>();
 
+            // Optional columns: the sheet may or may not contain them.
+            string? Optional(DataRow r, params string[] names)
+            {
+                foreach (var n in names)
+                    if (table.Columns.Contains(n))
+                    {
+                        var v = r[n]?.ToString()?.Trim();
+                        return string.IsNullOrEmpty(v) ? null : v;
+                    }
+                return null;
+            }
+
             foreach (DataRow row in table.Rows)
             {
                 string deviceTypeName = row["الجهاز"]?.ToString()?.Trim();
@@ -58,6 +70,8 @@ namespace EngineeringCenter.Api.Controllers
                 string serial = row["رقم مسلسل"]?.ToString()?.Trim();
                 string notes = row["ملاحظات"]?.ToString()?.Trim();
                 string technicalState = row["الحالة الفنية"]?.ToString()?.Trim();
+                string? custodianName = Optional(row, "صاحب/ة العهدة", "صاحب العهدة", "صاحبة العهدة");
+                string? custodianPhone = Optional(row, "رقم التواصل");
 
                 if (string.IsNullOrEmpty(deviceTypeName))
                 {
@@ -184,6 +198,8 @@ namespace EngineeringCenter.Api.Controllers
                     Model = string.IsNullOrEmpty(modelName) ? "UNKNOWN" : modelName.ToUpper(),
                     Serial = serial,
                     Notes = notes,
+                    CustodianName = custodianName,
+                    CustodianPhone = custodianPhone,
                     MaintenanceCompanyId = maintenanceCompanyId,
                     HasMaintenanceContract = hasContract,
                     ContractStart = contractStart.HasValue ? DateOnly.FromDateTime(contractStart.Value) : null,

@@ -439,6 +439,8 @@ namespace EngineeringCenter.Api.Controllers
             if (request.Columns.Contains("State")) worksheet.Cell(1, col++).Value = "الحالة (State)";
             if (request.Columns.Contains("Company")) worksheet.Cell(1, col++).Value = "الشركة (Company)";
             if (request.Columns.Contains("Notes")) worksheet.Cell(1, col++).Value = "ملاحظات (Notes)";
+            if (request.Columns.Contains("Custodian")) worksheet.Cell(1, col++).Value = "صاحب/ة العهدة (Custodian)";
+            if (request.Columns.Contains("Phone")) worksheet.Cell(1, col++).Value = "رقم التواصل (Contact)";
 
             int row = 2;
             foreach (var d in devices)
@@ -453,6 +455,8 @@ namespace EngineeringCenter.Api.Controllers
                 if (request.Columns.Contains("State")) worksheet.Cell(row, col++).Value = d.DeviceState.ToString();
                 if (request.Columns.Contains("Company")) worksheet.Cell(row, col++).Value = d.MaintenanceCompany?.Name ?? "";
                 if (request.Columns.Contains("Notes")) worksheet.Cell(row, col++).Value = d.Notes;
+                if (request.Columns.Contains("Custodian")) worksheet.Cell(row, col++).Value = d.CustodianName ?? "";
+                if (request.Columns.Contains("Phone")) worksheet.Cell(row, col++).Value = d.CustodianPhone ?? "";
                 row++;
             }
 
