@@ -15,7 +15,7 @@ namespace EngineeringCenter.Infrastructure.Persistence.Configurations
         {
             b.HasKey(x => x.Id);
             b.Property(x => x.Code).HasMaxLength(10).IsRequired();
-            b.HasIndex(x => x.Code).IsUnique();
+            b.HasIndex(x => new { x.OrganizationId, x.Code }).IsUnique();
             b.Property(x => x.NameAr).HasMaxLength(200).IsRequired();
             b.Property(x => x.NameEn).HasMaxLength(200);
         }
@@ -27,7 +27,7 @@ namespace EngineeringCenter.Infrastructure.Persistence.Configurations
         {
             b.HasKey(x => x.Id);
             b.Property(x => x.Name).HasMaxLength(200).IsRequired();
-            b.HasIndex(x => x.Name).IsUnique();
+            b.HasIndex(x => new { x.OrganizationId, x.Name }).IsUnique();
         }
     }
 
@@ -37,7 +37,7 @@ namespace EngineeringCenter.Infrastructure.Persistence.Configurations
         {
             b.HasKey(x => x.Id);
             b.Property(x => x.Name).HasMaxLength(200).IsRequired();
-            b.HasIndex(x => x.Name).IsUnique();
+            b.HasIndex(x => new { x.OrganizationId, x.Name }).IsUnique();
             b.Property(x => x.ContactInfo).HasMaxLength(500);
         }
     }
@@ -48,7 +48,7 @@ namespace EngineeringCenter.Infrastructure.Persistence.Configurations
         {
             b.HasKey(x => x.Id);
             b.Property(x => x.Code).HasMaxLength(10).IsRequired();
-            b.HasIndex(x => x.Code).IsUnique();
+            b.HasIndex(x => new { x.OrganizationId, x.Code }).IsUnique();
             b.Property(x => x.NameAr).HasMaxLength(200).IsRequired();
         }
     }
@@ -74,7 +74,7 @@ namespace EngineeringCenter.Infrastructure.Persistence.Configurations
         {
             b.HasKey(x => x.Id);
             b.Property(x => x.Code).HasMaxLength(10).IsRequired();
-            b.HasIndex(x => x.Code).IsUnique();
+            b.HasIndex(x => new { x.OrganizationId, x.Code }).IsUnique();
             b.Property(x => x.NameAr).HasMaxLength(200).IsRequired();
             b.Property(x => x.Instructions).HasMaxLength(2000); 
         }
@@ -86,7 +86,7 @@ namespace EngineeringCenter.Infrastructure.Persistence.Configurations
         {
             b.HasKey(x => x.Id);
             b.Property(x => x.InternalId).HasMaxLength(30).IsRequired();
-            b.HasIndex(x => x.InternalId).IsUnique();
+            b.HasIndex(x => new { x.OrganizationId, x.InternalId }).IsUnique();
             b.Property(x => x.FilePath).HasMaxLength(500).IsRequired();
             b.Property(x => x.DisplayNameAr).HasMaxLength(500).IsRequired();
             b.Property(x => x.OriginalFileName).HasMaxLength(300);
@@ -145,6 +145,21 @@ namespace EngineeringCenter.Infrastructure.Persistence.Configurations
                 .WithMany(d => d.UserDepartments)
                 .HasForeignKey(x => x.DepartmentId)
                 .OnDelete(DeleteBehavior.Cascade);
+        }
+    }
+}
+
+namespace EngineeringCenter.Infrastructure.Persistence.Configurations
+{
+    public class OrganizationConfiguration : Microsoft.EntityFrameworkCore.IEntityTypeConfiguration<EngineeringCenter.Application.Entities.Organization>
+    {
+        public void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<EngineeringCenter.Application.Entities.Organization> b)
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            b.HasIndex(x => x.Name).IsUnique();
+            b.Property(x => x.ContactInfo).HasMaxLength(500);
+            b.Property(x => x.Type).HasConversion<int>();
         }
     }
 }

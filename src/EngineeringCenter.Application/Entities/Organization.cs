@@ -1,0 +1,18 @@
+using EngineeringCenter.Application.Enums;
+
+namespace EngineeringCenter.Application.Entities
+{
+    // A customer of the platform: a hospital or a maintenance vendor.
+    public class Organization
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = null!;
+        public OrganizationType Type { get; set; } = OrganizationType.Hospital;
+        public string? ContactInfo { get; set; }
+        public bool IsActive { get; set; } = true;
+
+        // Subscription end date (UTC). Null = no expiry.
+        public DateTime? SubscriptionEnd { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
+}

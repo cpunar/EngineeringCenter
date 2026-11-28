@@ -78,6 +78,16 @@ namespace EngineeringCenter.Api.Controllers
             if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
                 return BadRequest("Username already exists.");
 
+            if (dto.Role == UserRole.SuperAdmin)
+                return BadRequest("This role can't be assigned here.");
+
+            if (dto.DepartmentIds != null && dto.DepartmentIds.Any())
+            {
+                var ids = dto.DepartmentIds.Distinct().ToList();
+                if (await _context.Departments.CountAsync(d => ids.Contains(d.Id)) != ids.Count)
+                    return BadRequest("One or more departments are invalid.");
+            }
+
             if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < MinPasswordLength)
                 return BadRequest($"Password must be at least {MinPasswordLength} characters.");
 
@@ -117,6 +127,9 @@ namespace EngineeringCenter.Api.Controllers
                 .FirstOrDefaultAsync(u => u.Id == id);
 
             if (user == null) return NotFound("User not found.");
+
+            if (dto.Role == UserRole.SuperAdmin)
+                return BadRequest("This role can't be assigned here.");
 
             bool isSelf = string.Equals(user.Username, CurrentUsername, StringComparison.OrdinalIgnoreCase);
             bool wasActiveAdmin = user.IsActive && user.Role == UserRole.Admin;

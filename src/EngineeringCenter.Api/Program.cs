@@ -1,3 +1,5 @@
+using EngineeringCenter.Api.Tenancy;
+using EngineeringCenter.Application.Tenancy;
 using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +7,10 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// 0. Who is the current organization? (read from the login token)
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantProvider, HttpTenantProvider>();
 
 // 1. Add database connection
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -61,6 +67,19 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Move existing data into the default organization and create the platform owner.
+// If the database has not been updated yet, the app still starts and says what to do.
+try
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await TenancyBootstrap.RunAsync(db, app.Configuration, app.Logger);
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "Tenancy setup failed. Did you run Update-Database?");
+}
 
 
 app.UseCors("Frontend");

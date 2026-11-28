@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration; // <-- THIS WAS MISSING
 using Microsoft.IdentityModel.Tokens;
 using System;
+using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -30,7 +31,8 @@ namespace EngineeringCenter.Api.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto request)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
+            // Nobody is logged in yet, so the organization filter must be skipped for this lookup.
+            var user = await _context.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Username == request.Username);
 
             if (user == null || !user.IsActive)
             {
@@ -64,14 +66,32 @@ namespace EngineeringCenter.Api.Controllers
                 await _context.SaveChangesAsync();
             }
 
-            var token = GenerateJwtToken(user.Username, user.Role.ToString());
+            // Block users of disabled or expired organizations (the platform owner has none).
+            string? orgName = null;
+            if (user.OrganizationId != null)
+            {
+                var org = await _context.Organizations.FirstOrDefaultAsync(o => o.Id == user.OrganizationId);
+                if (org == null || !org.IsActive)
+                    return StatusCode(403, new { Message = "This organization is disabled." });
+                if (org.SubscriptionEnd != null && org.SubscriptionEnd < DateTime.UtcNow)
+                    return StatusCode(403, new { Message = "The subscription has expired." });
+                orgName = org.Name;
+            }
+            else if (user.Role != Application.Enums.UserRole.SuperAdmin)
+            {
+                return StatusCode(403, new { Message = "This account does not belong to an organization." });
+            }
+
+            var token = GenerateJwtToken(user.Username, user.Role.ToString(), user.OrganizationId);
 
             return Ok(new
             {
                 Token = token,
                 Username = user.Username,
                 FullName = user.FullName,
-                Role = user.Role.ToString()
+                Role = user.Role.ToString(),
+                OrganizationId = user.OrganizationId,
+                OrganizationName = orgName
             });
         }
 
@@ -82,16 +102,18 @@ namespace EngineeringCenter.Api.Controllers
         private static bool IsHashed(string value) =>
             value.Length > 60 && value.StartsWith("AQAAAA", StringComparison.Ordinal);
 
-        private string GenerateJwtToken(string username, string role)
+        private string GenerateJwtToken(string username, string role, int? organizationId)
         {
             var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
             var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
-            var claims = new[]
+            var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, username),
                 new Claim(ClaimTypes.Role, role)
             };
+            if (organizationId != null)
+                claims.Add(new Claim("org", organizationId.Value.ToString()));
 
             var token = new JwtSecurityToken(
                 _config["Jwt:Issuer"],

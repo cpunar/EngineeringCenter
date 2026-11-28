@@ -276,6 +276,10 @@ namespace EngineeringCenter.Api.Controllers
                 deptId = allowedDeptIds[0];
             }
 
+            if (dto.MaintenanceCompanyId.HasValue &&
+                !await _context.Companies.AnyAsync(c => c.Id == dto.MaintenanceCompanyId.Value))
+                return BadRequest("Please choose a valid maintenance company.");
+
             var lastDevice = await _context.Devices.OrderByDescending(d => d.Id).FirstOrDefaultAsync();
             int nextId = lastDevice != null ? lastDevice.Id + 1 : 1;
             string newInternalId = $"MEQ-{nextId:D4}";

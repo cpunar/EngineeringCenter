@@ -7,9 +7,10 @@ using System.Threading.Tasks;
 
 namespace EngineeringCenter.Application.Entities
 {
-    public class User
+    public class User : ITenantEntity
     {
         public int Id { get; set; }
+        public int? OrganizationId { get; set; }
         public string Username { get; set; } = null!;
         public string PasswordHash { get; set; } = null!;
         public string? FullName { get; set; }

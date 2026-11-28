@@ -15,7 +15,7 @@ namespace EngineeringCenter.Infrastructure.Persistence.Configurations
         {
             b.HasKey(x => x.Id);
             b.Property(x => x.Code).HasMaxLength(4).IsRequired();
-            b.HasIndex(x => x.Code).IsUnique();
+            b.HasIndex(x => new { x.OrganizationId, x.Code }).IsUnique();
             b.Property(x => x.NameAr).HasMaxLength(200).IsRequired();
             b.Property(x => x.Notes).HasMaxLength(1000);
         }

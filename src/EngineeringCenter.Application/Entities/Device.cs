@@ -8,9 +8,10 @@ using System.Threading.Tasks;
 
 namespace EngineeringCenter.Application.Entities
 {
-    public class Device
+    public class Device : ITenantEntity
     {
         public int Id { get; set; }
+        public int? OrganizationId { get; set; }
         public string InternalId { get; set; } = null!;   // MEQ-0001
         public int DepartmentId { get; set; }
         public Department Department { get; set; } = null!;

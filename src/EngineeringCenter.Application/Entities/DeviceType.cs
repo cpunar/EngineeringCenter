@@ -6,9 +6,10 @@ using System.Threading.Tasks;
 
 namespace EngineeringCenter.Application.Entities;
 
-public class DeviceType
+public class DeviceType : ITenantEntity
 {
     public int Id { get; set; }
+        public int? OrganizationId { get; set; }
     public string Code { get; set; } = null!;        // VENT
     public string NameAr { get; set; } = null!;      // جهاز تنفس
     public string? NameEn { get; set; }              // Ventilator
