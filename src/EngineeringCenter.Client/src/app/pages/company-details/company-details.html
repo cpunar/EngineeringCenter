@@ -1,0 +1,57 @@
+<div style="padding: 30px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; min-height: 100vh;">
+  
+  <div style="margin-bottom: 20px;">
+    <a href="/admin" style="color: #3498db; text-decoration: none; font-weight: bold;">&larr; العودة للوحة التحكم (Back to Admin)</a>
+  </div>
+
+  <div *ngIf="!company" style="text-align: center; padding: 50px; color: #7f8c8d;">
+    جاري التحميل... (Loading...)
+  </div>
+
+  <div *ngIf="company">
+    <!-- Company Header Card -->
+    <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 25px; border-left: 5px solid #3498db;">
+      <h2 style="margin: 0; color: #2c3e50;">{{ company.name }}</h2>
+      <p style="color: #7f8c8d; margin-top: 10px; font-size: 16px;">
+        <strong>معلومات الاتصال (Contact Info):</strong> {{ company.contactInfo || 'لا يوجد' }}
+      </p>
+      <p style="color: #7f8c8d; font-size: 16px;">
+        <strong>ملاحظات (Notes):</strong> {{ company.notes || 'لا يوجد' }}
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 20px; align-items: flex-start;">
+      
+      <!-- Maintenance Devices -->
+      <div style="flex: 1; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+        <h3 style="color: #27ae60; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px;">الأجهزة التي تقوم بصيانتها (Maintained Devices)</h3>
+        
+        <div *ngIf="maintainedDevices.length === 0" style="color: #7f8c8d; margin-top: 15px;">
+          لا توجد أجهزة مرتبطة بعقد صيانة مع هذه الشركة.
+        </div>
+
+        <ul style="list-style: none; padding: 0; margin-top: 15px;">
+          <li *ngFor="let device of maintainedDevices" style="padding: 12px; background: #f8f9fa; border: 1px solid #ecf0f1; border-radius: 6px; margin-bottom: 10px;">
+            <a href="/devices" style="color: #3498db; font-weight: bold; text-decoration: none;">{{ device.internalId }}</a> - {{ device.deviceName }}
+          </li>
+        </ul>
+      </div>
+
+      <!-- Origin/Manufactured Devices -->
+      <div style="flex: 1; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+        <h3 style="color: #8e44ad; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px;">الأجهزة المصنعة (Origin Devices)</h3>
+        
+        <div *ngIf="originDevices.length === 0" style="color: #7f8c8d; margin-top: 15px;">
+          لا توجد أجهزة مسجلة تحت هذه الماركة.
+        </div>
+
+        <ul style="list-style: none; padding: 0; margin-top: 15px;">
+          <li *ngFor="let device of originDevices" style="padding: 12px; background: #f8f9fa; border: 1px solid #ecf0f1; border-radius: 6px; margin-bottom: 10px;">
+            <a href="/devices" style="color: #3498db; font-weight: bold; text-decoration: none;">{{ device.internalId }}</a> - {{ device.deviceName }}
+          </li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -1,0 +1,61 @@
+<div style="padding: 30px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; min-height: 100vh;">
+  
+  <!-- Header -->
+  <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <h2 style="margin: 0; color: #2c3e50;">لوحة القيادة (Dashboard)</h2>
+      <p style="margin: 5px 0 0 0; color: #7f8c8d; font-size: 14px;">نظرة عامة على حالة الأرشفة والأجهزة</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a routerLink="/devices" style="padding: 10px 20px; background-color: #3498db; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">الأجهزة (Devices)</a>
+      <a routerLink="/admin" style="padding: 10px 20px; background-color: #34495e; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">لوحة التحكم (Admin)</a>
+    </div>
+  </div>
+
+  <div *ngIf="!stats" style="text-align: center; padding: 50px; color: #7f8c8d;">
+    جاري تحميل الإحصائيات... (Loading stats...)
+  </div>
+
+  <!-- Stats Grid -->
+  <div *ngIf="stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+    
+    <!-- Archiving Progress Card -->
+    <div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-left: 5px solid #3498db;">
+      <h3 style="margin-top: 0; color: #34495e;">حالة الأرشفة (Archiving Progress)</h3>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+        <span style="color: #7f8c8d;">إجمالي الأجهزة (Total Devices)</span>
+        <strong style="font-size: 18px; color: #2c3e50;">{{ stats.totalDevices }}</strong>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+        <span style="color: #27ae60;">أجهزة تم أرشفتها (Has Docs)</span>
+        <strong style="font-size: 18px; color: #27ae60;">{{ stats.devicesWithDocs }}</strong>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span style="color: #e74c3c;">أجهزة ناقصة (Missing Docs)</span>
+        <strong style="font-size: 18px; color: #e74c3c;">{{ stats.devicesMissingDocs }}</strong>
+      </div>
+    </div>
+
+    <!-- Device Status Card -->
+    <div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-left: 5px solid #e67e22;">
+      <h3 style="margin-top: 0; color: #34495e;">حالة الأجهزة (Device Status)</h3>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+        <span style="color: #27ae60;">في الخدمة (In Service)</span>
+        <strong style="font-size: 18px; color: #2c3e50;">{{ stats.inService }}</strong>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+        <span style="color: #c0392b;">عطلان (Faulty)</span>
+        <strong style="font-size: 18px; color: #2c3e50;">{{ stats.faulty }}</strong>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+        <span style="color: #f39c12;">تحت التقييم (Under Assessment)</span>
+        <strong style="font-size: 18px; color: #2c3e50;">{{ stats.underAssessment }}</strong>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span style="color: #8e44ad;">خارج المستشفى (Out for Maintenance)</span>
+        <strong style="font-size: 18px; color: #2c3e50;">{{ stats.outForMaintenance }}</strong>
+      </div>
+    </div>
+
+  </div>
+</div>

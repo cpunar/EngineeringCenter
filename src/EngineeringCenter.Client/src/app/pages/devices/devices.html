@@ -1,0 +1,152 @@
+<div class="page-container" style="direction: rtl; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+
+  <!-- TOP BRANDING HEADER -->
+  <div style="display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px;">
+    <div style="display: flex; align-items: center; gap: 15px;">
+      <div style="width: 50px; height: 50px; background: #ecf0f1; border-radius: 50%; display: flex; justify-content: center; align-items: center; border: 2px solid #3498db;">
+        <span style="font-size: 24px;">🏥</span>
+      </div>
+      <div>
+        <h1 style="margin: 0; font-size: 20px; color: #2c3e50; font-weight: bold;">مركز الهندسة الطبية</h1>
+        <p style="margin: 0; font-size: 13px; color: #7f8c8d;">نظام إدارة الأصول والأرشفة</p>
+      </div>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="/dashboard" class="btn btn-blue" style="text-decoration: none;">📊 لوحة القيادة</a>
+      <a href="/admin" class="btn" style="background-color: #34495e; color: white; text-decoration: none;">⚙️ لوحة التحكم</a>
+    </div>
+  </div>
+  
+  <!-- MAIN CONTENT -->
+  <div class="card" style="padding: 20px; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+    
+    <!-- Header & Actions -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #ecf0f1; padding-bottom: 15px;">
+      <h2 style="margin: 0; color: #2c3e50; font-size: 20px;">قائمة الأجهزة (Total: {{ totalCount }})</h2>
+      <div style="display: flex; gap: 10px;">
+        <button (click)="openExportModal()" class="btn btn-green">📥 تصدير إكسل</button>
+        <button (click)="openAddDeviceModal()" class="btn btn-purple">+ إضافة جهاز</button>
+      </div>
+    </div>
+
+    <!-- ADVANCED FILTER BAR -->
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #ecf0f1; margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
+      <div style="flex: 1; min-width: 150px;"><label style="display: block; font-size: 12px; font-weight: bold; color: #34495e; margin-bottom: 5px;">القسم</label><select class="form-control" [(ngModel)]="filterDepartmentId" (change)="applyFilters()"><option [ngValue]="null">كل الأقسام</option><option *ngFor="let d of departments" [ngValue]="d.id">{{ d.nameAr }}</option></select></div>
+      <div style="flex: 1; min-width: 150px;"><label style="display: block; font-size: 12px; font-weight: bold; color: #34495e; margin-bottom: 5px;">الماركة</label><select class="form-control" [(ngModel)]="filterBrandId" (change)="applyFilters()"><option [ngValue]="null">كل الماركات</option><option *ngFor="let b of brands" [ngValue]="b.id">{{ b.name }}</option></select></div>
+      <div style="flex: 1; min-width: 150px;"><label style="display: block; font-size: 12px; font-weight: bold; color: #34495e; margin-bottom: 5px;">النوع</label><select class="form-control" [(ngModel)]="filterDeviceTypeId" (change)="applyFilters()"><option [ngValue]="null">كل الأنواع</option><option *ngFor="let t of deviceTypes" [ngValue]="t.id">{{ t.nameAr }}</option></select></div>
+      <div style="flex: 1; min-width: 150px;"><label style="display: block; font-size: 12px; font-weight: bold; color: #34495e; margin-bottom: 5px;">الحالة</label><select class="form-control" [(ngModel)]="filterDeviceState" (change)="applyFilters()"><option [ngValue]="null">كل الحالات</option><option [ngValue]="0">في الخدمة</option><option [ngValue]="1">عطلان</option><option [ngValue]="2">تحت التقييم</option><option [ngValue]="3">خارج المستشفى - صيانة</option><option [ngValue]="4">خارج الخدمة</option></select></div>
+      <div style="flex: 1.5; min-width: 200px;"><label style="display: block; font-size: 12px; font-weight: bold; color: #34495e; margin-bottom: 5px;">بحث سريع</label><input type="text" class="form-control" placeholder="اسم، سيريال، موديل..." [(ngModel)]="searchTerm" (keyup.enter)="triggerSearch()" /></div>
+      <div><button (click)="clearFilters()" class="btn btn-red" style="padding: 10px 15px;">مسح الفلاتر</button></div>
+    </div>
+    
+    <!-- Table -->
+    <div style="overflow-x: auto;">
+      <table class="table">
+        <thead><tr><th>ID</th><th>النوع</th><th>الماركة</th><th>الموديل</th><th>القسم</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let device of devices">
+            <td><a href="javascript:void(0)" (click)="viewDetails(device.id)" style="color: #3498db; font-weight: bold; text-decoration: none;">{{ device.internalId }}</a></td>
+            <td>{{ device.deviceTypeName }}</td>
+            <td>{{ device.brandName }}</td>
+            <td>{{ device.model }}</td>
+            <td>{{ device.departmentName }}</td>
+            <td><span *ngIf="device.deviceState === 0" class="badge-success">في الخدمة</span><span *ngIf="device.deviceState !== 0" class="badge-danger">أخرى</span></td>
+            <td style="display: flex; gap: 5px;"><button (click)="openUploadModal(device)" class="btn btn-teal" style="padding: 4px 8px; font-size: 11px;">رفع</button><button (click)="deleteDevice(device.id)" class="btn btn-red" style="padding: 4px 8px; font-size: 11px;">حذف</button></td>
+          </tr>
+          <tr *ngIf="devices.length === 0"><td colspan="7" style="text-align: center; color: #e74c3c; font-weight: bold; padding: 20px;">لا توجد أجهزة مطابقة للبحث</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center;" *ngIf="pageSize === 20 && totalCount > 0">
+      <button (click)="prevPage()" [disabled]="page === 1" class="btn btn-gray">السابق</button>
+      <span style="color: #34495e; font-weight: bold;">صفحة {{ page }} من {{ (totalCount / pageSize) | number:'1.0-0' }}</span>
+      <button (click)="nextPage()" [disabled]="(page * pageSize) > totalCount - 1" class="btn btn-gray">التالي</button>
+    </div>
+  </div>
+
+  <!-- UPLOAD MODAL (UPDATED WITH PROCESS GUIDES) -->
+  <div *ngIf="selectedDevice" class="modal-overlay">
+    <div class="modal-content" style="width: 400px; direction: rtl;">
+      <h3 style="margin-top: 0;">رفع مستند للجهاز: {{ selectedDevice.internalId }}</h3>
+      
+      <div style="margin-bottom: 15px;">
+        <label class="form-label">العملية / نوع المستند:</label>
+        <select class="form-control" [(ngModel)]="documentType">
+          <option value="">-- اختر العملية --</option>
+          <option *ngFor="let dt of docTypes" [value]="dt.nameAr">{{ dt.nameAr }}</option>
+        </select>
+      </div>
+
+      <!-- Show instructions for the selected process -->
+      <div *ngFor="let dt of docTypes">
+        <div *ngIf="documentType === dt.nameAr && dt.instructions" style="background: #e8f4f8; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-size: 13px; color: #31708f; border: 1px solid #bce8f1;">
+          <strong>التعليمات:</strong> {{ dt.instructions }}
+        </div>
+      </div>
+
+      <div style="margin-bottom: 15px;">
+        <label class="form-label">الملف:</label>
+        <input type="file" (change)="onFileSelected($event)" class="form-control" />
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button (click)="closeModal()" class="btn btn-red">إلغاء</button>
+        <button (click)="uploadFile()" [disabled]="!selectedFile || !documentType" class="btn btn-green">رفع</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAILS MODAL -->
+  <div *ngIf="viewingDeviceId" class="modal-overlay">
+    <div class="modal-content" style="width: 800px; direction: rtl;">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 20px; border-bottom: 1px solid #ccc; padding-bottom: 10px;">
+        <h3 style="margin: 0;">تفاصيل الجهاز: {{ deviceDetails?.internalId }}</h3>
+        <div style="display: flex; gap: 10px;"><button (click)="saveDeviceDetails()" class="btn btn-green">حفظ</button><button (click)="closeDetailsModal()" class="btn btn-red">إغلاق</button></div>
+      </div>
+      <div *ngIf="deviceDetails" style="display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 20px;">
+        <div style="flex: 1 1 45%;"><label class="form-label">الموديل:</label><input type="text" class="form-control" [(ngModel)]="deviceDetails.model" /></div>
+        <div style="flex: 1 1 45%;"><label class="form-label">السيريال:</label><input type="text" class="form-control" [(ngModel)]="deviceDetails.serial" /></div>
+        <div style="flex: 1 1 45%;"><label class="form-label">الحالة:</label><select class="form-control" [(ngModel)]="deviceDetails.deviceState"><option [ngValue]="0">في الخدمة</option><option [ngValue]="1">عطلان</option><option [ngValue]="2">تحت التقييم</option><option [ngValue]="3">خارج المستشفى - صيانة</option><option [ngValue]="4">خارج الخدمة</option></select></div>
+      </div>
+      <h4 style="border-bottom: 1px solid #ccc; padding-bottom: 10px;">المستندات المرفقة</h4>
+      <table class="table" *ngIf="deviceDocuments.length > 0">
+        <thead><tr><th>النوع</th><th>الملف</th><th>إجراءات</th></tr></thead>
+        <tbody><tr *ngFor="let doc of deviceDocuments"><td>{{ doc.documentTypeName }}</td><td>{{ doc.originalFileName }}</td><td style="display: flex; gap: 10px;"><a [href]="getFullUrl(doc.filePath)" target="_blank" class="btn btn-blue" style="padding: 5px 10px; font-size: 12px; text-decoration: none;">فتح</a><button (click)="deleteDocument(doc.id)" class="btn btn-red" style="padding: 5px 10px; font-size: 12px;">حذف</button></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ADD DEVICE MODAL -->
+  <div *ngIf="isAddDeviceModalOpen" class="modal-overlay">
+    <div class="modal-content" style="width: 500px; direction: rtl;">
+      <h3 style="margin-top: 0;">إضافة جهاز جديد</h3>
+      <div style="margin-bottom: 15px;"><label class="form-label">النوع *</label><input type="text" class="form-control" [(ngModel)]="newDevice.deviceTypeName" /></div>
+      <div style="margin-bottom: 15px;"><label class="form-label">الماركة *</label><input type="text" class="form-control" [(ngModel)]="newDevice.brandName" /></div>
+      <div style="margin-bottom: 15px;"><label class="form-label">الموديل</label><input type="text" class="form-control" [(ngModel)]="newDevice.model" /></div>
+      <div style="margin-bottom: 15px;"><label class="form-label">السيريال</label><input type="text" class="form-control" [(ngModel)]="newDevice.serial" /></div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;"><button (click)="closeAddDeviceModal()" class="btn btn-red">إلغاء</button><button (click)="saveNewDevice()" class="btn btn-green">حفظ</button></div>
+    </div>
+  </div>
+
+  <!-- EXPORT MODAL -->
+  <div *ngIf="isExportModalOpen" class="modal-overlay">
+    <div class="modal-content" style="width: 400px; direction: rtl;">
+      <h3 style="margin-top: 0;">تصدير إلى إكسل</h3>
+      <p style="color: #7f8c8d; font-size: 14px; margin-bottom: 20px;">اختر الأعمدة التي تريد تصديرها:</p>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 25px;">
+        <label><input type="checkbox" [(ngModel)]="exportColumns.ID" /> ID</label>
+        <label><input type="checkbox" [(ngModel)]="exportColumns.Type" /> الجهاز</label>
+        <label><input type="checkbox" [(ngModel)]="exportColumns.Brand" /> الماركة</label>
+        <label><input type="checkbox" [(ngModel)]="exportColumns.Model" /> الموديل</label>
+        <label><input type="checkbox" [(ngModel)]="exportColumns.Serial" /> السيريال</label>
+        <label><input type="checkbox" [(ngModel)]="exportColumns.Department" /> القسم</label>
+        <label><input type="checkbox" [(ngModel)]="exportColumns.State" /> الحالة</label>
+        <label><input type="checkbox" [(ngModel)]="exportColumns.Company" /> الشركة</label>
+        <label><input type="checkbox" [(ngModel)]="exportColumns.Notes" /> ملاحظات</label>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;"><button (click)="closeExportModal()" class="btn btn-red">إلغاء</button><button (click)="downloadExcel()" class="btn btn-green">تصدير</button></div>
+    </div>
+  </div>
+
+</div>

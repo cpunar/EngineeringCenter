@@ -1,0 +1,266 @@
+import { Component, OnInit } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+
+@Component({
+  selector: 'app-admin',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './admin.html',
+  styleUrl: './admin.css'
+})
+
+export class AdminComponent implements OnInit {
+  activeTab = 'users'; // Default tab
+  
+  // Lists
+  users: any[] = [];
+  companies: any[] = [];
+  departments: any[] = [];
+  types: any[] = [];
+  brands: any[] = [];
+
+  // Add Lookup Item
+  newItemName = '';
+
+  // Add / Edit User Form State
+  isUserModalOpen = false;
+  isEditMode = false;          // false = creating a user, true = editing one
+  editingUserId: number | null = null;
+  newUser: any = { 
+    username: '', 
+    password: '', 
+    fullName: '', 
+    role: 0, // 0 = User, 1 = Admin
+    isActive: true,
+    departmentIds: [] 
+  };
+
+  // Excel Import State
+  selectedFile: File | null = null;
+  isUploading = false;
+  uploadMessage = '';
+
+  constructor(private http: HttpClient) {}
+
+  ngOnInit() {
+    this.loadAll();
+  }
+
+  loadAll() {
+    this.http.get<any[]>('http://localhost:5202/api/users').subscribe(data => this.users = data);
+    this.http.get<any[]>('http://localhost:5202/api/lookups/companies').subscribe(data => this.companies = data);
+    this.http.get<any[]>('http://localhost:5202/api/lookups/departments').subscribe(data => this.departments = data);
+    this.http.get<any[]>('http://localhost:5202/api/lookups/types').subscribe(data => this.types = data);
+    this.http.get<any[]>('http://localhost:5202/api/lookups/brands').subscribe(data => this.brands = data);
+  }
+
+  setTab(tab: string) {
+    this.activeTab = tab;
+    this.newItemName = '';
+    this.uploadMessage = '';
+    this.selectedFile = null;
+  }
+
+  // --- LOOKUP METHODS (Companies, Brands, etc.) ---
+  addItem() {
+    if (!this.newItemName.trim()) return;
+    const payload = { name: this.newItemName };
+    
+    this.http.post(`http://localhost:5202/api/lookups/${this.activeTab}`, payload).subscribe({
+      next: () => {
+        alert('تمت الإضافة بنجاح (Added successfully)');
+        this.newItemName = '';
+        this.loadAll();
+      },
+      error: (err) => alert(err.error || 'حدث خطأ (Error)')
+    });
+  }
+
+  deleteItem(id: number) {
+    if (!confirm('هل أنت متأكد من الحذف؟ (Are you sure you want to delete?)')) return;
+
+    this.http.delete(`http://localhost:5202/api/lookups/${this.activeTab}/${id}`).subscribe({
+      next: () => {
+        this.loadAll(); // Refresh the list
+      },
+      error: (err) => alert(err.error || 'حدث خطأ أثناء الحذف')
+    });
+  }
+
+  editItem(item: any) {
+    const newName = prompt('أدخل الاسم الجديد (Enter new name):', item.name || item.nameAr);
+    if (!newName || newName.trim() === '') return;
+
+    const payload = { name: newName.trim() };
+    
+    this.http.put(`http://localhost:5202/api/lookups/${this.activeTab}/${item.id}`, payload).subscribe({
+      next: () => {
+        this.loadAll();
+      },
+      error: (err) => alert(err.error || 'حدث خطأ أثناء التعديل')
+    });
+  }
+
+  // --- DEPARTMENT METHODS (Admin only on the server) ---
+  editDepartment(dept: any) {
+    const newName = prompt('أدخل الاسم الجديد للقسم (Enter new department name):', dept.nameAr);
+    if (!newName || newName.trim() === '') return;
+
+    this.http.put(`http://localhost:5202/api/departments/${dept.id}`, { nameAr: newName.trim() }).subscribe({
+      next: () => this.loadAll(),
+      error: (err) => alert(err.error || 'حدث خطأ أثناء التعديل')
+    });
+  }
+
+  deleteDepartment(dept: any) {
+    if (!confirm(`هل أنت متأكد من حذف القسم "${dept.nameAr}"؟ (Delete this department?)`)) return;
+
+    this.http.delete(`http://localhost:5202/api/departments/${dept.id}`).subscribe({
+      next: () => this.loadAll(),
+      error: (err) => alert(err.error || 'حدث خطأ أثناء الحذف')
+    });
+  }
+
+  // --- USER METHODS ---
+
+  // Open the modal empty, to create a new user
+  openUserModal() {
+    this.isEditMode = false;
+    this.editingUserId = null;
+    this.isUserModalOpen = true;
+    this.newUser = { username: '', password: '', fullName: '', role: 0, isActive: true, departmentIds: [] };
+  }
+
+  // Open the modal pre-filled, to edit an existing user
+  openEditUserModal(user: any) {
+    this.isEditMode = true;
+    this.editingUserId = user.id;
+    this.isUserModalOpen = true;
+    this.newUser = {
+      username: user.username,                       // shown but not editable
+      password: '',                                  // empty = keep current password
+      fullName: user.fullName,
+      role: user.role === 'Admin' ? 1 : 0,           // API list returns the role as text
+      isActive: user.isActive,
+      departmentIds: [...(user.departmentIds || [])]
+    };
+  }
+
+  closeUserModal() {
+    this.isUserModalOpen = false;
+  }
+
+  getTabClass(tabName: string) {
+    return this.activeTab === tabName ? 'nav-btn active-tab' : 'nav-btn';
+  }
+
+  // Used by the department checkboxes so they show as ticked when editing
+  isDeptSelected(deptId: number): boolean {
+    return this.newUser.departmentIds.includes(deptId);
+  }
+
+  onDeptChange(deptId: number, event: any) {
+    if (event.target.checked) {
+      if (!this.newUser.departmentIds.includes(deptId)) {
+        this.newUser.departmentIds.push(deptId);
+      }
+    } else {
+      this.newUser.departmentIds = this.newUser.departmentIds.filter((id: number) => id !== deptId);
+    }
+  }
+
+  saveUser() {
+    if (this.isEditMode) {
+      this.updateUser();
+    } else {
+      this.createUser();
+    }
+  }
+
+  private createUser() {
+    if (!this.newUser.username || !this.newUser.password) {
+      alert('يرجى إدخال اسم المستخدم وكلمة المرور (Username and Password required)');
+      return;
+    }
+
+    this.http.post('http://localhost:5202/api/users', this.newUser).subscribe({
+      next: () => {
+        alert('تم إنشاء المستخدم بنجاح (User created successfully)');
+        this.closeUserModal();
+        this.loadAll();
+      },
+      error: (err) => alert(err.error || 'حدث خطأ (Error)')
+    });
+  }
+
+  private updateUser() {
+    if (this.editingUserId === null) return;
+
+    const payload = {
+      fullName: this.newUser.fullName,
+      role: Number(this.newUser.role),
+      isActive: this.newUser.isActive,
+      password: this.newUser.password || null,   // null/empty keeps the old password
+      departmentIds: this.newUser.departmentIds
+    };
+
+    this.http.put(`http://localhost:5202/api/users/${this.editingUserId}`, payload).subscribe({
+      next: () => {
+        alert('تم تحديث المستخدم بنجاح (User updated successfully)');
+        this.closeUserModal();
+        this.loadAll();
+      },
+      error: (err) => alert(err.error || 'حدث خطأ (Error)')
+    });
+  }
+
+  deleteUser(user: any) {
+    if (!confirm(`هل أنت متأكد من حذف المستخدم "${user.username}"؟ (Delete this user?)`)) return;
+
+    this.http.delete(`http://localhost:5202/api/users/${user.id}`).subscribe({
+      next: () => this.loadAll(),
+      error: (err) => alert(err.error || 'حدث خطأ أثناء الحذف')
+    });
+  }
+
+  // --- EXCEL IMPORT METHODS ---
+  onFileSelected(event: any) {
+    const file: File = event.target.files[0];
+    if (file) {
+      this.selectedFile = file;
+    }
+  }
+
+  uploadExcel() {
+    if (!this.selectedFile) {
+      alert('يرجى اختيار ملف إكسل أولاً (Please select an Excel file first)');
+      return;
+    }
+
+    if (!confirm('هل أنت متأكد؟ سيتم إضافة الأجهزة إلى قاعدة البيانات الحالية. تأكد من مسح الأجهزة القديمة أولاً لتجنب التكرار. (Are you sure? This will add to the current database. Make sure you cleared old devices to avoid duplicates.)')) {
+      return;
+    }
+
+    this.isUploading = true;
+    this.uploadMessage = 'جاري رفع الملف... يرجى الانتظار (Uploading... Please wait)';
+
+    const formData = new FormData();
+    formData.append('file', this.selectedFile);
+
+    this.http.post('http://localhost:5202/api/import/excel', formData).subscribe({
+      next: (res: any) => {
+        this.isUploading = false;
+        this.uploadMessage = `✅ ${res.message}`;
+        this.selectedFile = null;
+        this.loadAll(); // Refresh the lists
+      },
+      error: (err) => {
+        this.isUploading = false;
+        this.uploadMessage = `❌ حدث خطأ: ${err.error || err.message}`;
+      }
+
+    });
+  }
+}
