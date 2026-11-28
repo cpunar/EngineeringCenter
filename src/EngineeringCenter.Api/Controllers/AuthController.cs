@@ -1,4 +1,5 @@
 ﻿using EngineeringCenter.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration; // <-- THIS WAS MISSING
@@ -6,8 +7,10 @@ using Microsoft.IdentityModel.Tokens;
 using System;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using AppUser = EngineeringCenter.Application.Entities.User;
 
 namespace EngineeringCenter.Api.Controllers
 {
@@ -29,10 +32,36 @@ namespace EngineeringCenter.Api.Controllers
         {
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
 
-            // In a real app, you should hash passwords. We are comparing plain text for now.
-            if (user == null || user.PasswordHash != request.Password)
+            if (user == null || !user.IsActive)
             {
                 return Unauthorized(new { Message = "Invalid username or password." });
+            }
+
+            bool stored = IsHashed(user.PasswordHash);
+            if (stored)
+            {
+                var result = Hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
+                if (result == PasswordVerificationResult.Failed)
+                    return Unauthorized(new { Message = "Invalid username or password." });
+
+                if (result == PasswordVerificationResult.SuccessRehashNeeded)
+                {
+                    user.PasswordHash = Hasher.HashPassword(user, request.Password);
+                    await _context.SaveChangesAsync();
+                }
+            }
+            else
+            {
+                // Legacy account still holding a plain-text password: accept it once,
+                // then replace it with a hash so it is never stored in plain text again.
+                bool match = CryptographicOperations.FixedTimeEquals(
+                    Encoding.UTF8.GetBytes(user.PasswordHash),
+                    Encoding.UTF8.GetBytes(request.Password));
+                if (!match)
+                    return Unauthorized(new { Message = "Invalid username or password." });
+
+                user.PasswordHash = Hasher.HashPassword(user, request.Password);
+                await _context.SaveChangesAsync();
             }
 
             var token = GenerateJwtToken(user.Username, user.Role.ToString());
@@ -45,6 +74,13 @@ namespace EngineeringCenter.Api.Controllers
                 Role = user.Role.ToString()
             });
         }
+
+        private static readonly PasswordHasher<AppUser> Hasher = new();
+
+        // ASP.NET Identity v3 hashes are base64 and always start with "AQAAAA".
+        // This stops a stored hash string from being accepted as a plain-text password.
+        private static bool IsHashed(string value) =>
+            value.Length > 60 && value.StartsWith("AQAAAA", StringComparison.Ordinal);
 
         private string GenerateJwtToken(string username, string role)
         {

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,7 +24,16 @@ namespace EngineeringCenter.Api.Controllers
             _context = context;
         }
 
+        // Only these file types may be uploaded (uploads are served as static files,
+        // so anything executable or HTML/SVG must never be accepted).
+        private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xls", ".xlsx", ".txt"
+        };
+        private const long MaxUploadBytes = 20 * 1024 * 1024; // 20 MB
+
         [HttpPost("upload")]
+        [RequestSizeLimit(MaxUploadBytes)]
         public async Task<IActionResult> UploadDocument(
             [FromForm] IFormFile file,
             [FromForm] int deviceId,
@@ -31,6 +41,12 @@ namespace EngineeringCenter.Api.Controllers
         {
             if (file == null || file.Length == 0)
                 return BadRequest("No file uploaded.");
+
+            if (file.Length > MaxUploadBytes)
+                return BadRequest("File is too large (max 20 MB).");
+
+            if (!AllowedExtensions.Contains(Path.GetExtension(file.FileName)))
+                return BadRequest("File type not allowed.");
 
             // 1. Find or create the Document Type
             var docType = await _context.DocumentTypes.FirstOrDefaultAsync(t => t.NameAr == documentTypeName);
@@ -69,7 +85,7 @@ namespace EngineeringCenter.Api.Controllers
                 DeviceId = device.Id,
                 DocumentTypeId = docType.Id,
                 FilePath = $"/uploads/{device.InternalId}/{uniqueFileName}",
-                OriginalFileName = file.FileName,
+                OriginalFileName = Path.GetFileName(file.FileName),
                 DisplayNameAr = $"{device.InternalId} - {documentTypeName}",
                 UploadedByUserId = 1 // We will change this to the logged-in user later
             };
