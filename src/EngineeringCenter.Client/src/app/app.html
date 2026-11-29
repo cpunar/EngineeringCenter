@@ -1,1 +1,34 @@
-<router-outlet />
+@if (loggedIn$ | async) {
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">🏥</span>
+        <div><strong>مركز الهندسة الطبية</strong><small>{{ orgName || 'إدارة الأصول والأرشفة' }}</small></div>
+      </div>
+      <nav>
+        @for (item of navItems; track item.path) {
+          <a class="nav-item" [routerLink]="item.path" routerLinkActive="active"><span class="ico">{{ item.icon }}</span>{{ item.label }}</a>
+        }
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="brand-mobile"><span>🏥</span><span>{{ orgName || 'مركز الهندسة الطبية' }}</span></div>
+        <div class="user">
+          <span class="name small muted">{{ fullName }}</span>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="logout()">تسجيل الخروج</button>
+        </div>
+      </header>
+      <main class="content"><router-outlet /></main>
+    </div>
+
+    <nav class="bottomnav">
+      @for (item of navItems; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active"><span class="ico">{{ item.icon }}</span>{{ item.label }}</a>
+      }
+    </nav>
+  </div>
+} @else {
+  <router-outlet />
+}

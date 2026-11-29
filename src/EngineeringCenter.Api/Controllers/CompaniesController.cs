@@ -44,7 +44,7 @@ namespace EngineeringCenter.Api.Controllers
         {
             var companies = await _context.Companies
                 .OrderBy(c => c.Name)
-                .Select(c => new { c.Id, c.Name, c.ContactInfo })
+                .Select(c => new { c.Id, c.Name, c.ContactInfo, c.Notes })
                 .ToListAsync();
 
             return Ok(companies);
@@ -115,6 +115,7 @@ namespace EngineeringCenter.Api.Controllers
             {
                 Name = dto.Name.Trim(),
                 ContactInfo = dto.ContactInfo,
+                Notes = dto.Notes,
                 IsActive = true
             };
 
@@ -123,11 +124,38 @@ namespace EngineeringCenter.Api.Controllers
 
             return Ok(new { Message = "Company added successfully", Id = company.Id });
         }
+
+        // Edit name, contact info and notes (Admin only)
+        [Authorize(Roles = "Admin")]
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateCompany(int id, [FromBody] CompanyDto dto)
+        {
+            var company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == id);
+            if (company == null) return NotFound("Company not found.");
+
+            if (string.IsNullOrWhiteSpace(dto.Name))
+                return BadRequest("Company name is required.");
+
+            var name = dto.Name.Trim();
+            if (await _context.Companies.AnyAsync(c => c.Id != id && c.Name.ToLower() == name.ToLower()))
+                return BadRequest("Company already exists.");
+
+            if (dto.ContactInfo != null && dto.ContactInfo.Length > 500)
+                return BadRequest("Contact info is too long (max 500 characters).");
+
+            company.Name = name;
+            company.ContactInfo = string.IsNullOrWhiteSpace(dto.ContactInfo) ? null : dto.ContactInfo.Trim();
+            company.Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim();
+
+            await _context.SaveChangesAsync();
+            return Ok(new { Message = "Company updated successfully" });
+        }
     }
 
     public class CompanyDto
     {
         public string Name { get; set; } = string.Empty;
         public string? ContactInfo { get; set; }
+        public string? Notes { get; set; }
     }
 }

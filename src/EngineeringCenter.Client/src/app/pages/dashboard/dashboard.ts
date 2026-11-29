@@ -15,6 +15,11 @@ export class DashboardComponent implements OnInit {
 
   constructor(private http: HttpClient) {}
 
+  get archivedPct(): number {
+    if (!this.stats || !this.stats.totalDevices) return 0;
+    return Math.round((this.stats.devicesWithDocs / this.stats.totalDevices) * 100);
+  }
+
   ngOnInit() {
     this.http.get('http://localhost:5202/api/devices/stats').subscribe({
       next: (data) => this.stats = data,

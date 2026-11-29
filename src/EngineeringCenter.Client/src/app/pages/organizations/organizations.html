@@ -1,0 +1,66 @@
+<div class="page-head">
+  <div><h1>المؤسسات</h1><p class="muted small">المستشفيات والشركات المشتركة، والاشتراكات</p></div>
+  <button class="btn btn-primary" type="button" (click)="openNew()">+ مؤسسة جديدة</button>
+</div>
+
+@if (!loaded) {
+  <div class="empty">جاري التحميل…</div>
+} @else if (orgs.length === 0) {
+  <div class="card empty">لا توجد مؤسسات</div>
+} @else {
+  <div class="grid grid-2">
+    @for (o of orgs; track o.id) {
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+          <h3>{{ o.name }}</h3>
+          <span [class]="'badge badge-' + (!o.isActive ? 'neutral' : isExpired(o) ? 'danger' : 'success')">
+            {{ !o.isActive ? 'موقوفة' : isExpired(o) ? 'منتهي الاشتراك' : 'فعّالة' }}
+          </span>
+        </div>
+        <p class="small muted" style="margin:6px 0">{{ o.type === 'Vendor' ? 'شركة صيانة' : 'مستشفى' }} · {{ o.userCount }} مستخدم</p>
+        <p class="small" style="margin:0">ينتهي الاشتراك: <strong class="ltr">{{ o.subscriptionEnd ? (o.subscriptionEnd + '').slice(0, 10) : 'بدون تاريخ' }}</strong></p>
+        @if (o.contactInfo) { <p class="small muted" style="white-space:pre-line">{{ o.contactInfo }}</p> }
+        <div class="actions" style="margin-top:12px">
+          <button class="btn btn-ghost btn-sm" type="button" (click)="openEdit(o)">تعديل</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="toggle(o)">{{ o.isActive ? 'إيقاف' : 'تفعيل' }}</button>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@if (form) {
+  <div class="backdrop" (click)="close()">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ form.id ? 'تعديل مؤسسة' : 'مؤسسة جديدة' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="close()" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="form-grid">
+          <div class="field"><label class="lbl">الاسم *</label><input class="input" [(ngModel)]="form.name" /></div>
+          @if (!form.id) {
+            <div class="field"><label class="lbl">النوع</label>
+              <select class="input" [(ngModel)]="form.type"><option [ngValue]="0">مستشفى</option><option [ngValue]="1">شركة صيانة</option></select>
+            </div>
+          }
+          <div class="field"><label class="lbl">نهاية الاشتراك</label><input class="input ltr" type="date" [(ngModel)]="form.subscriptionEnd" /></div>
+        </div>
+        <div class="field"><label class="lbl">بيانات التواصل</label><textarea class="input" maxlength="500" [(ngModel)]="form.contactInfo"></textarea></div>
+
+        @if (!form.id) {
+          <h3 style="margin:14px 0 8px">حساب المدير الأول</h3>
+          <div class="form-grid">
+            <div class="field"><label class="lbl">اسم المستخدم *</label><input class="input ltr" autocapitalize="none" [(ngModel)]="form.adminUsername" /></div>
+            <div class="field"><label class="lbl">كلمة المرور * (8 أحرف على الأقل)</label><input class="input ltr" type="text" [(ngModel)]="form.adminPassword" /></div>
+            <div class="field"><label class="lbl">الاسم الكامل</label><input class="input" [(ngModel)]="form.adminFullName" /></div>
+          </div>
+          <div class="hint">سلّم بيانات الدخول للمدير، ويمكنه تغيير كلمة المرور لاحقًا.</div>
+        }
+      </div>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" type="button" (click)="close()">إلغاء</button>
+        <button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving || !canSave">حفظ</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

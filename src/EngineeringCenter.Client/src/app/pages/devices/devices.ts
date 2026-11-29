@@ -36,12 +36,29 @@ export class DevicesComponent implements OnInit {
   deviceDetails: any = null;
   deviceDocuments: any[] = [];
 
+  showFilters = false;
+  toast = '';
   isAddDeviceModalOpen = false;
   companies: any[] = []; 
-  newDevice: any = { 
-    deviceTypeName: '', brandName: '', model: '', serial: '', notes: '', custodianName: '', custodianPhone: '',
-    deviceState: 0, hasMaintenanceContract: false, maintenanceCompanyId: null     
-  };
+  newDevice: any = this.emptyDevice();
+
+  stateOptions = [
+    { v: 0, l: 'في الخدمة' }, { v: 1, l: 'عطلان' }, { v: 2, l: 'تحت التقييم' },
+    { v: 3, l: 'خارج المستشفى - صيانة' }, { v: 4, l: 'خارج الخدمة' }
+  ];
+  stateLabel(s: number) { return this.stateOptions.find(o => o.v === s)?.l ?? ''; }
+  stateClass(s: number) { return ['success', 'danger', 'warn', 'info', 'neutral'][s] ?? 'neutral'; }
+  get totalPages() { return Math.max(1, Math.ceil(this.totalCount / this.pageSize)); }
+
+  emptyDevice() {
+    return {
+      departmentId: null, deviceTypeName: '', brandName: '', model: '', serial: '', notes: '',
+      custodianName: '', custodianPhone: '', deviceState: 0, hasMaintenanceContract: false, maintenanceCompanyId: null
+    };
+  }
+
+  notify(msg: string) { this.toast = msg; setTimeout(() => this.toast = '', 3000); }
+  errText(err: any, fallback: string) { return typeof err?.error === 'string' && err.error ? err.error : fallback; }
 
   isExportModalOpen = false;
   exportColumns = {
@@ -145,13 +162,22 @@ export class DevicesComponent implements OnInit {
     formData.append('file', this.selectedFile);
     formData.append('deviceId', this.selectedDevice.id.toString());
     formData.append('documentTypeName', this.documentType);
-    this.http.post('http://localhost:5202/api/documents/upload', formData).subscribe(() => {
-      alert('تم الرفع بنجاح'); this.closeModal();
+    const deviceId = this.selectedDevice.id;
+    this.http.post('http://localhost:5202/api/documents/upload', formData).subscribe({
+      next: () => {
+        this.notify('تم الرفع بنجاح');
+        this.selectedFile = null; this.documentType = '';
+        const input = document.getElementById('docFile') as HTMLInputElement | null;
+        if (input) input.value = '';
+        this.viewDetails(deviceId);
+      },
+      error: (err) => this.notify(this.errText(err, 'تعذر رفع الملف'))
     });
   }
 
   viewDetails(deviceId: number) {
     this.viewingDeviceId = deviceId; this.deviceDetails = null; this.deviceDocuments = [];
+    this.selectedDevice = this.devices.find(d => d.id === deviceId) ?? ({ id: deviceId } as Device);
     this.http.get<any>(`http://localhost:5202/api/devices/${deviceId}`).subscribe(data => {
       this.deviceDetails = data.device || data.Device;
       this.deviceDocuments = data.documents || data.Documents || [];
@@ -164,16 +190,22 @@ export class DevicesComponent implements OnInit {
   saveDeviceDetails() {
     if (!this.deviceDetails) return;
     const payload = { model: this.deviceDetails.model, serial: this.deviceDetails.serial, notes: this.deviceDetails.notes, custodianName: this.deviceDetails.custodianName, custodianPhone: this.deviceDetails.custodianPhone, deviceState: Number(this.deviceDetails.deviceState) };
-    this.http.put(`http://localhost:5202/api/devices/${this.deviceDetails.id}`, payload).subscribe(() => {
-      alert('تم الحفظ'); this.closeDetailsModal(); this.loadDevices(); 
+    this.http.put(`http://localhost:5202/api/devices/${this.deviceDetails.id}`, payload).subscribe({
+      next: () => { this.notify('تم الحفظ'); this.closeDetailsModal(); this.loadDevices(); },
+      error: (err) => this.notify(this.errText(err, 'تعذر الحفظ'))
     });
   }
 
-  openAddDeviceModal() { this.isAddDeviceModalOpen = true; }
+  openAddDeviceModal() {
+    this.newDevice = this.emptyDevice();
+    if (this.departments.length === 1) this.newDevice.departmentId = this.departments[0].id;
+    this.isAddDeviceModalOpen = true;
+  }
   closeAddDeviceModal() { this.isAddDeviceModalOpen = false; }
   saveNewDevice() {
-    this.http.post('http://localhost:5202/api/devices', this.newDevice).subscribe(() => {
-      alert('تمت الإضافة'); this.closeAddDeviceModal(); this.loadDevices();
+    this.http.post('http://localhost:5202/api/devices', this.newDevice).subscribe({
+      next: () => { this.notify('تمت الإضافة'); this.closeAddDeviceModal(); this.loadDevices(); this.loadDropdowns(); },
+      error: (err) => this.notify(this.errText(err, 'تعذرت الإضافة'))
     });
   }
 

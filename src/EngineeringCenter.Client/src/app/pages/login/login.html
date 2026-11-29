@@ -1,25 +1,22 @@
-<div style="display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f4f7f6; font-family: Arial, sans-serif;">
-  <div style="background: white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 350px;">
-    
-    <h2 style="text-align: center; color: #333; margin-bottom: 30px;">تسجيل الدخول (Login)</h2>
+<div class="auth-wrap">
+  <form class="auth-card" (ngSubmit)="onLogin()">
+    <div class="brand"><span class="brand-mark">🏥</span></div>
+    <h1>مركز الهندسة الطبية</h1>
+    <p class="muted small">تسجيل الدخول إلى نظام إدارة الأصول</p>
 
-    <div style="margin-bottom: 15px;">
-      <label style="display: block; margin-bottom: 5px; color: #666;">اسم المستخدم (Username)</label>
-      <input type="text" [(ngModel)]="username" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;" />
+    <div class="field">
+      <label class="lbl" for="u">اسم المستخدم</label>
+      <input id="u" name="username" class="input ltr" autocomplete="username" autocapitalize="none" [(ngModel)]="username" required />
+    </div>
+    <div class="field">
+      <label class="lbl" for="p">كلمة المرور</label>
+      <input id="p" name="password" type="password" class="input ltr" autocomplete="current-password" [(ngModel)]="password" required />
     </div>
 
-    <div style="margin-bottom: 20px;">
-      <label style="display: block; margin-bottom: 5px; color: #666;">كلمة المرور (Password)</label>
-      <input type="password" [(ngModel)]="password" (keyup.enter)="onLogin()" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;" />
-    </div>
+    @if (errorMessage) { <div class="error" role="alert">{{ errorMessage }}</div> }
 
-    <div *ngIf="errorMessage" style="color: red; margin-bottom: 15px; text-align: center; font-size: 14px;">
-      {{ errorMessage }}
-    </div>
-
-    <button (click)="onLogin()" style="width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px;">
-      دخول (Login)
+    <button class="btn btn-primary" style="width:100%" type="submit" [disabled]="loading || !username || !password">
+      {{ loading ? 'جاري الدخول…' : 'دخول' }}
     </button>
-
-  </div>
+  </form>
 </div>

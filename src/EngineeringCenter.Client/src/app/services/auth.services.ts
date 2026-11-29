@@ -18,11 +18,12 @@ export class AuthService {
     return this.http.post<any>(`${this.apiUrl}/login`, credentials);
   }
 
-  saveToken(token: string, username: string, role: string, fullName: string) {
+  saveToken(token: string, username: string, role: string, fullName: string, orgName?: string) {
     localStorage.setItem('token', token);
     localStorage.setItem('username', username);
     localStorage.setItem('role', role);
-    localStorage.setItem('fullName', fullName);
+    localStorage.setItem('fullName', fullName ?? '');
+    localStorage.setItem('orgName', orgName ?? '');
     this.loggedIn.next(true);
   }
 
@@ -31,6 +32,7 @@ export class AuthService {
     localStorage.removeItem('username');
     localStorage.removeItem('role');
     localStorage.removeItem('fullName');
+    localStorage.removeItem('orgName');
     this.loggedIn.next(false);
     this.router.navigate(['/login']);
   }

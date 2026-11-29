@@ -5,6 +5,8 @@ import { AuthGuard } from './services/auth.guard';
 import { AdminComponent } from './pages/admin/admin';
 import { DashboardComponent } from './pages/dashboard/dashboard';
 import { CompanyDetailsComponent } from './pages/company-details/company-details';
+import { CompaniesComponent } from './pages/companies/companies';
+import { OrganizationsComponent } from './pages/organizations/organizations';
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
@@ -15,5 +17,7 @@ export const routes: Routes = [
     canActivate: [AuthGuard] 
   },
   { path: 'admin', component: AdminComponent, canActivate: [AuthGuard] },
+  { path: 'companies', component: CompaniesComponent, canActivate: [AuthGuard] },
+  { path: 'organizations', component: OrganizationsComponent, canActivate: [AuthGuard] },
   { path: 'company/:id', component: CompanyDetailsComponent, canActivate: [AuthGuard] }
 ];
