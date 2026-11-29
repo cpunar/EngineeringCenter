@@ -1,0 +1,55 @@
+<div class="page-head">
+  <div><h1>الشركات</h1><p class="muted small">شركات الصيانة والتوريد وبيانات التواصل</p></div>
+  @if (isAdmin) { <button class="btn btn-primary" type="button" (click)="openNew()">+ إضافة شركة</button> }
+</div>
+
+<div class="toolbar">
+  <input class="input grow" type="search" placeholder="بحث باسم الشركة أو بيانات التواصل…" [(ngModel)]="search" />
+</div>
+
+@if (!loaded) {
+  <div class="empty">جاري التحميل…</div>
+} @else if (filtered.length === 0) {
+  <div class="card empty">لا توجد شركات</div>
+} @else {
+  <div class="grid grid-2">
+    @for (c of filtered; track c.id) {
+      <div class="card">
+        <h3>{{ c.name }}</h3>
+        @if (c.contactInfo) {
+          <p class="small" style="white-space:pre-line">{{ c.contactInfo }}</p>
+          @if (phoneOf(c.contactInfo); as ph) { <a class="small" [href]="'tel:' + ph">📞 اتصال</a> }
+        } @else {
+          <p class="small muted">لا توجد بيانات تواصل</p>
+        }
+        @if (c.notes) { <p class="small muted" style="white-space:pre-line">{{ c.notes }}</p> }
+        <div class="actions" style="margin-top:12px">
+          <a class="btn btn-ghost btn-sm" [routerLink]="['/company', c.id]">الأجهزة</a>
+          @if (isAdmin) {
+            <button class="btn btn-ghost btn-sm" type="button" (click)="openEdit(c)">تعديل</button>
+            <button class="btn btn-danger btn-sm" type="button" (click)="remove(c)">حذف</button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@if (editing) {
+  <div class="backdrop" (click)="close()">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ editing.id ? 'تعديل شركة' : 'إضافة شركة' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="close()" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><label class="lbl">اسم الشركة *</label><input class="input" [(ngModel)]="editing.name" /></div>
+        <div class="field"><label class="lbl">بيانات التواصل (هاتف، بريد، شخص مسؤول…)</label><textarea class="input" maxlength="500" [(ngModel)]="editing.contactInfo"></textarea></div>
+        <div class="field"><label class="lbl">ملاحظات</label><textarea class="input" [(ngModel)]="editing.notes"></textarea></div>
+      </div>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" type="button" (click)="close()">إلغاء</button>
+        <button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving || !editing.name?.trim()">حفظ</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

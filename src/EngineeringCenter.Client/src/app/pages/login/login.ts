@@ -15,19 +15,23 @@ export class LoginComponent {
   username = '';
   password = '';
   errorMessage = '';
+  loading = false;
 
   constructor(private authService: AuthService, private router: Router) {}
 
   onLogin() {
-    if (!this.username || !this.password) return;
+    if (!this.username || !this.password || this.loading) return;
+    this.loading = true;
+    this.errorMessage = '';
 
     this.authService.login({ username: this.username, password: this.password }).subscribe({
       next: (response) => {
-        this.authService.saveToken(response.token, response.username, response.role, response.fullName);
-        this.router.navigate(['/dashboard']);
+        this.authService.saveToken(response.token, response.username, response.role, response.fullName, response.organizationName);
+        this.router.navigate([response.role === 'SuperAdmin' ? '/organizations' : '/dashboard']);
       },
       error: (err) => {
-        this.errorMessage = 'اسم المستخدم أو كلمة المرور غير صحيحة (Invalid login)';
+        this.loading = false;
+        this.errorMessage = err?.error?.message || 'اسم المستخدم أو كلمة المرور غير صحيحة';
       }
     });
   }
