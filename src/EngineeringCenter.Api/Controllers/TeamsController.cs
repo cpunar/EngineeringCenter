@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Enums;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Infrastructure.Persistence;
@@ -32,7 +33,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin,VendorIT")]
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] TeamDto dto)
+        public async Task<IActionResult> Create([FromBody] SaveTeamRequest dto)
         {
             var error = await ValidateAsync(dto, null);
             if (error != null) return BadRequest(error);
@@ -47,7 +48,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin,VendorIT")]
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] TeamDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] SaveTeamRequest dto)
         {
             var team = await _context.Teams.Include(t => t.Members).FirstOrDefaultAsync(t => t.Id == id);
             if (team == null) return NotFound("Team not found.");
@@ -80,7 +81,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         // Members and the lead must be active users of THIS organization (the query filter enforces it).
-        private async Task<string?> ValidateAsync(TeamDto dto, int? existingId)
+        private async Task<string?> ValidateAsync(SaveTeamRequest dto, int? existingId)
         {
             if (string.IsNullOrWhiteSpace(dto.Name)) return "Team name is required.";
             var name = dto.Name.Trim();
@@ -93,13 +94,5 @@ namespace EngineeringCenter.Api.Controllers
             if (valid != ids.Count) return "Members must be active engineers or team leads of this organization.";
             return null;
         }
-    }
-
-    public class TeamDto
-    {
-        public string Name { get; set; } = string.Empty;
-        public int? LeadUserId { get; set; }
-        public bool IsActive { get; set; } = true;
-        public int[] MemberIds { get; set; } = Array.Empty<int>();
     }
 }

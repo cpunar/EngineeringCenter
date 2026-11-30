@@ -1,4 +1,5 @@
-﻿using EngineeringCenter.Application.Entities;
+using EngineeringCenter.Api.Dtos;
+using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
 using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -89,7 +90,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateUser([FromBody] CreateUserDto dto)
+        public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest dto)
         {
             if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
                 return BadRequest("Username already exists.");
@@ -133,7 +134,7 @@ namespace EngineeringCenter.Api.Controllers
         // Edit name, role, active state, departments and (optionally) password.
         // The username itself is not editable.
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserDto dto)
+        public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserRequest dto)
         {
             var user = await _context.Users
                 .Include(u => u.UserDepartments)
@@ -230,29 +231,5 @@ namespace EngineeringCenter.Api.Controllers
 
             return Ok(new { Message = "User deleted successfully." });
         }
-    }
-
-    public class CreateUserDto
-    {
-        public string Username { get; set; } = string.Empty;
-        public string Password { get; set; } = string.Empty;
-        public string FullName { get; set; } = string.Empty;
-        public UserRole Role { get; set; } = UserRole.User;
-        public int[]? DepartmentIds { get; set; }
-        public bool HasOverview { get; set; }
-        public bool IsRequestsOfficer { get; set; }
-        public bool IsStoreKeeper { get; set; }
-    }
-
-    public class UpdateUserDto
-    {
-        public string FullName { get; set; } = string.Empty;
-        public UserRole Role { get; set; } = UserRole.User;
-        public bool IsActive { get; set; } = true;
-        public string? Password { get; set; }          // leave empty to keep the current password
-        public int[]? DepartmentIds { get; set; }      // leave out to keep current departments
-        public bool HasOverview { get; set; }
-        public bool IsRequestsOfficer { get; set; }
-        public bool IsStoreKeeper { get; set; }
     }
 }

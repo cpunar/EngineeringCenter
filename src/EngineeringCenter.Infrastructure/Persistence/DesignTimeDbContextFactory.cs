@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
 namespace EngineeringCenter.Infrastructure.Persistence;
@@ -10,6 +10,6 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
         optionsBuilder.UseSqlServer("Server=.\\SQLEXPRESS03;Database=EngArchive;Trusted_Connection=True;TrustServerCertificate=True");
 
-        return new AppDbContext(optionsBuilder.Options, new NoTenant());
+        return new AppDbContext(optionsBuilder.Options, new NullTenantProvider());
     }
 }

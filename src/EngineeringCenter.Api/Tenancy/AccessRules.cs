@@ -5,7 +5,7 @@ using System.Security.Claims;
 namespace EngineeringCenter.Api.Tenancy
 {
     // Who may see what. Admin and users with the "overview" permission see every department.
-    public static class Access
+    public static class AccessRules
     {
         public const string PermClaim = "perm";
         public const string Overview = "overview";

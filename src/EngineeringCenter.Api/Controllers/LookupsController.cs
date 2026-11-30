@@ -1,4 +1,5 @@
-﻿using EngineeringCenter.Application.Entities;
+using EngineeringCenter.Api.Dtos;
+using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +33,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPost("departments")]
-        public async Task<IActionResult> AddDepartment([FromBody] LookupDto dto)
+        public async Task<IActionResult> AddDepartment([FromBody] SaveLookupRequest dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Name)) return BadRequest("Name is required.");
             var name = dto.Name.Trim();
@@ -64,7 +65,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPost("types")]
-        public async Task<IActionResult> AddType([FromBody] LookupDto dto)
+        public async Task<IActionResult> AddType([FromBody] SaveLookupRequest dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Name)) return BadRequest("Name is required.");
             var name = dto.Name.Trim();
@@ -96,7 +97,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPost("brands")]
-        public async Task<IActionResult> AddBrand([FromBody] LookupDto dto)
+        public async Task<IActionResult> AddBrand([FromBody] SaveLookupRequest dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Name)) return BadRequest("Name is required.");
             var name = dto.Name.Trim().ToUpper();
@@ -119,7 +120,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPost("companies")]
-        public async Task<IActionResult> AddCompany([FromBody] LookupDto dto)
+        public async Task<IActionResult> AddCompany([FromBody] SaveLookupRequest dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Name)) return BadRequest("Name is required.");
             var name = dto.Name.Trim();
@@ -183,7 +184,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPut("{type}/{id}")]
-        public async Task<IActionResult> EditLookup(string type, int id, [FromBody] LookupDto dto)
+        public async Task<IActionResult> EditLookup(string type, int id, [FromBody] SaveLookupRequest dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Name)) return BadRequest("Name is required.");
             var name = dto.Name.Trim();
@@ -223,10 +224,5 @@ namespace EngineeringCenter.Api.Controllers
             await _context.SaveChangesAsync();
             return Ok();
         }
-    }
-
-    public class LookupDto
-    {
-        public string Name { get; set; } = string.Empty;
     }
 }

@@ -23,7 +23,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpGet]
         public async Task<IActionResult> Get()
         {
-            var allowed = await Access.AllowedDepartmentIdsAsync(_context, User);
+            var allowed = await AccessRules.AllowedDepartmentIdsAsync(_context, User);
             IQueryable<Device> scoped = _context.Devices;
             if (allowed != null) scoped = scoped.Where(d => allowed.Contains(d.DepartmentId));
 
@@ -63,7 +63,7 @@ namespace EngineeringCenter.Api.Controllers
 
             // ---- contracts (admin / overview) ----
             object? contracts = null;
-            if (Access.Has(User, Access.Overview))
+            if (AccessRules.Has(User, AccessRules.Overview))
             {
                 contracts = new
                 {
@@ -124,9 +124,9 @@ namespace EngineeringCenter.Api.Controllers
 
             // ---- requests and store ----
             var reqQuery = _context.SupplyRequests.Where(r => !r.IsArchived);
-            if (allowed != null && !Access.Has(User, Access.Requests)) reqQuery = reqQuery.Where(r => allowed.Contains(r.DepartmentId));
+            if (allowed != null && !AccessRules.Has(User, AccessRules.Requests)) reqQuery = reqQuery.Where(r => allowed.Contains(r.DepartmentId));
             var requestCounts = await reqQuery.GroupBy(r => (int)r.Stage).Select(g => new { Stage = g.Key, Count = g.Count() }).ToListAsync();
-            int? storeCount = Access.Has(User, Access.Store) ? await _context.StoreItems.CountAsync() : null;
+            int? storeCount = AccessRules.Has(User, AccessRules.Store) ? await _context.StoreItems.CountAsync() : null;
 
             return Ok(new
             {

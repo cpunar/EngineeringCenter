@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -25,7 +26,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpGet("parts")]
         public async Task<IActionResult> GetParts([FromQuery] int[]? typeIds)
         {
-            var q = _context.PartCatalogs.AsQueryable();
+            var q = _context.DeviceTypeParts.AsQueryable();
             if (typeIds is { Length: > 0 }) q = q.Where(p => typeIds.Contains(p.DeviceTypeId));
 
             var parts = await q.Select(p => p.Name).Distinct().OrderBy(n => n).ToListAsync();
@@ -34,7 +35,7 @@ namespace EngineeringCenter.Api.Controllers
 
         // One record, applied to one or many devices.
         [HttpPost("bulk")]
-        public async Task<IActionResult> AddBulk([FromBody] BulkMaintenanceDto dto)
+        public async Task<IActionResult> AddBulk([FromBody] BulkMaintenanceRequest dto)
         {
             if (dto.DeviceIds == null || dto.DeviceIds.Length == 0)
                 return BadRequest("Choose at least one device.");
@@ -49,7 +50,7 @@ namespace EngineeringCenter.Api.Controllers
             if (dto.CompanyId.HasValue && !await _context.Companies.AnyAsync(c => c.Id == dto.CompanyId.Value))
                 return BadRequest("Please choose a valid company.");
 
-            var allowed = await Access.AllowedDepartmentIdsAsync(_context, User);
+            var allowed = await AccessRules.AllowedDepartmentIdsAsync(_context, User);
             var q = _context.Devices.Where(d => ids.Contains(d.Id));
             if (allowed != null) q = q.Where(d => allowed.Contains(d.DepartmentId));
 
@@ -81,12 +82,12 @@ namespace EngineeringCenter.Api.Controllers
             if (dto.Action == MaintenanceAction.ReplacePart && partName != null)
             {
                 var typeIds = devices.Select(d => d.DeviceTypeId).Distinct().ToList();
-                var existing = await _context.PartCatalogs.Where(p => typeIds.Contains(p.DeviceTypeId)).ToListAsync();
+                var existing = await _context.DeviceTypeParts.Where(p => typeIds.Contains(p.DeviceTypeId)).ToListAsync();
                 foreach (var typeId in typeIds)
                 {
                     bool has = existing.Any(p => p.DeviceTypeId == typeId &&
                         string.Equals(p.Name, partName, StringComparison.OrdinalIgnoreCase));
-                    if (!has) _context.PartCatalogs.Add(new PartCatalog { DeviceTypeId = typeId, Name = partName });
+                    if (!has) _context.DeviceTypeParts.Add(new DeviceTypePart { DeviceTypeId = typeId, Name = partName });
                 }
             }
 
@@ -104,17 +105,5 @@ namespace EngineeringCenter.Api.Controllers
             await _context.SaveChangesAsync();
             return Ok(new { Message = "Deleted." });
         }
-    }
-
-    public class BulkMaintenanceDto
-    {
-        public int[] DeviceIds { get; set; } = Array.Empty<int>();
-        public MaintenanceAction Action { get; set; }
-        public string? PartName { get; set; }
-        public DateOnly Date { get; set; }
-        public int? CompanyId { get; set; }
-        public decimal? Cost { get; set; }
-        public string? Notes { get; set; }
-        public DateOnly? NextDueDate { get; set; }
     }
 }

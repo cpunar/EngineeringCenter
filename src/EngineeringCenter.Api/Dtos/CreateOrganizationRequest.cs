@@ -1,0 +1,20 @@
+using EngineeringCenter.Application.Entities;
+using EngineeringCenter.Application.Enums;
+using EngineeringCenter.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace EngineeringCenter.Api.Dtos;
+
+public class CreateOrganizationRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public OrganizationType Type { get; set; } = OrganizationType.Hospital;
+    public string? ContactInfo { get; set; }
+    public DateTime? SubscriptionEnd { get; set; }
+    public string AdminUsername { get; set; } = string.Empty;
+    public string AdminPassword { get; set; } = string.Empty;
+    public string? AdminFullName { get; set; }
+}

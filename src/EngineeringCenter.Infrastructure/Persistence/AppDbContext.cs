@@ -36,12 +36,12 @@ namespace EngineeringCenter.Infrastructure.Persistence
         public DbSet<CompanyContact> CompanyContacts => Set<CompanyContact>();
         public DbSet<Contract> Contracts => Set<Contract>();
         public DbSet<ContractDevice> ContractDevices => Set<ContractDevice>();
-        public DbSet<PartCatalog> PartCatalogs => Set<PartCatalog>();
+        public DbSet<DeviceTypePart> DeviceTypeParts => Set<DeviceTypePart>();
         public DbSet<MaintenanceEvent> MaintenanceEvents => Set<MaintenanceEvent>();
         public DbSet<StoreItem> StoreItems => Set<StoreItem>();
         public DbSet<StoreItemDocument> StoreItemDocuments => Set<StoreItemDocument>();
         public DbSet<SupplyRequest> SupplyRequests => Set<SupplyRequest>();
-        public DbSet<RequestLog> RequestLogs => Set<RequestLog>();
+        public DbSet<SupplyRequestLog> SupplyRequestLogs => Set<SupplyRequestLog>();
         public DbSet<Team> Teams => Set<Team>();
         public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();

@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -26,7 +27,7 @@ namespace EngineeringCenter.Api.Controllers
             _context = context;
         }
 
-        private bool Allowed => Access.Has(User, Access.Store);
+        private bool Allowed => AccessRules.Has(User, AccessRules.Store);
         private string? Username => User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
         [HttpGet]
@@ -54,7 +55,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] StoreItemDto dto)
+        public async Task<IActionResult> Create([FromBody] SaveStoreItemRequest dto)
         {
             if (!Allowed) return Forbid();
             if (string.IsNullOrWhiteSpace(dto.Name)) return BadRequest("Item name is required.");
@@ -74,7 +75,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] StoreItemDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] SaveStoreItemRequest dto)
         {
             if (!Allowed) return Forbid();
             var item = await _context.StoreItems.FirstOrDefaultAsync(i => i.Id == id);
@@ -175,13 +176,5 @@ namespace EngineeringCenter.Api.Controllers
             }
             catch { /* the database record is what matters */ }
         }
-    }
-
-    public class StoreItemDto
-    {
-        public string Name { get; set; } = string.Empty;
-        public int Quantity { get; set; } = 1;
-        public string? SourceLabel { get; set; }
-        public string? Notes { get; set; }
     }
 }

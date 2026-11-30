@@ -1,4 +1,5 @@
-﻿using EngineeringCenter.Api.Tenancy;
+using EngineeringCenter.Api.Dtos;
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
 using EngineeringCenter.Infrastructure.Persistence;
@@ -29,7 +30,7 @@ namespace EngineeringCenter.Api.Controllers
 
         // HELPER: department ids the logged-in user may work with.
         // Returns null for Admin (meaning "all departments").
-        private Task<List<int>?> GetAllowedDepartmentIdsAsync() => Access.AllowedDepartmentIdsAsync(_context, User);
+        private Task<List<int>?> GetAllowedDepartmentIdsAsync() => AccessRules.AllowedDepartmentIdsAsync(_context, User);
 
         // HELPER: Restricts data based on the logged-in user's department
         private async Task<IQueryable<Device>> ApplyDepartmentFilter(IQueryable<Device> query)
@@ -134,7 +135,7 @@ namespace EngineeringCenter.Api.Controllers
         {
             var baseQ = await ApplyDepartmentFilter(_context.Devices.AsQueryable());
 
-            async Task<List<FacetItem>> Facet(string group, Expression<Func<Device, int?>> key, int[]? selected,
+            async Task<List<DeviceFacetItem>> Facet(string group, Expression<Func<Device, int?>> key, int[]? selected,
                 Func<List<int>, Task<Dictionary<int, string>>> names)
             {
                 var counts = await FilterDevices(baseQ, f, group)
@@ -148,7 +149,7 @@ namespace EngineeringCenter.Api.Controllers
 
                 var labels = await names(dict.Keys.ToList());
                 return dict
-                    .Select(kv => new FacetItem(kv.Key, labels.GetValueOrDefault(kv.Key) ?? "—", kv.Value))
+                    .Select(kv => new DeviceFacetItem(kv.Key, labels.GetValueOrDefault(kv.Key) ?? "—", kv.Value))
                     .OrderBy(x => x.Name)
                     .ToList();
             }
@@ -234,7 +235,7 @@ namespace EngineeringCenter.Api.Controllers
                 })
                 .ToListAsync();
 
-            var parts = await _context.PartCatalogs
+            var parts = await _context.DeviceTypeParts
                 .Where(p => p.DeviceTypeId == device.DeviceTypeId)
                 .OrderBy(p => p.Name)
                 .Select(p => p.Name)
@@ -276,7 +277,7 @@ namespace EngineeringCenter.Api.Controllers
 
         // The department can't be changed here. Maintenance company, warranty and state can.
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateDevice(int id, [FromBody] UpdateDeviceDto dto)
+        public async Task<IActionResult> UpdateDevice(int id, [FromBody] UpdateDeviceRequest dto)
         {
             var query = _context.Devices.Include(d => d.Brand).Include(d => d.DeviceType).AsQueryable();
             query = await ApplyDepartmentFilter(query);
@@ -321,7 +322,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPut("{id}/department")]
-        public async Task<IActionResult> MoveToDepartment(int id, [FromBody] MoveDeviceDto dto)
+        public async Task<IActionResult> MoveToDepartment(int id, [FromBody] MoveDeviceRequest dto)
         {
             var query = _context.Devices.AsQueryable();
             query = await ApplyDepartmentFilter(query);
@@ -344,7 +345,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateDevice([FromBody] CreateDeviceDto dto)
+        public async Task<IActionResult> CreateDevice([FromBody] CreateDeviceRequest dto)
         {
             var allowedDeptIds = await GetAllowedDepartmentIdsAsync();
             int deptId;
@@ -482,7 +483,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         [HttpPost("export")]
-        public async Task<IActionResult> ExportDevices([FromBody] ExportRequestDto request)
+        public async Task<IActionResult> ExportDevices([FromBody] ExportDevicesRequest request)
         {
             var query = _context.Devices
                 .Include(d => d.Brand)
@@ -541,57 +542,4 @@ namespace EngineeringCenter.Api.Controllers
             return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Devices_Export.xlsx");
         }
     }
-
-    public class CreateDeviceDto
-    {
-        public int? DepartmentId { get; set; }
-        public string DeviceTypeName { get; set; } = string.Empty;
-        public string BrandName { get; set; } = string.Empty;
-        public string? Model { get; set; }
-        public string? Serial { get; set; }
-        public string? Notes { get; set; }
-        public string? CustodianName { get; set; }
-        public string? CustodianPhone { get; set; }
-        public DeviceState DeviceState { get; set; }
-        public bool HasMaintenanceContract { get; set; }
-        public int? MaintenanceCompanyId { get; set; }
-        public DateOnly? WarrantyStart { get; set; }
-        public DateOnly? WarrantyEnd { get; set; }
-    }
-
-    public class UpdateDeviceDto
-    {
-        public string Model { get; set; } = string.Empty;
-        public string? Serial { get; set; }
-        public string? Notes { get; set; }
-        public string? CustodianName { get; set; }
-        public string? CustodianPhone { get; set; }
-        public DeviceState DeviceState { get; set; }
-        public int? MaintenanceCompanyId { get; set; }
-        public DateOnly? WarrantyStart { get; set; }
-        public DateOnly? WarrantyEnd { get; set; }
-    }
-
-    public class MoveDeviceDto
-    {
-        public int DepartmentId { get; set; }
-    }
-
-    public class DeviceFilter
-    {
-        public string? Search { get; set; }
-        public int[]? DepartmentIds { get; set; }
-        public int[]? BrandIds { get; set; }
-        public int[]? TypeIds { get; set; }
-        public int[]? States { get; set; }
-        public int[]? CompanyIds { get; set; }
-        public int[]? BuildingIds { get; set; }
-    }
-
-    public class ExportRequestDto : DeviceFilter
-    {
-        public List<string> Columns { get; set; } = new();
-    }
-
-    public record FacetItem(int Id, string Name, int Count);
 }
