@@ -11,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 // 0. Who is the current organization? (read from the login token)
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantProvider, HttpTenantProvider>();
+builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.TechnicianAssignmentService>();
 
 // 1. Add database connection
 builder.Services.AddDbContext<AppDbContext>(options =>

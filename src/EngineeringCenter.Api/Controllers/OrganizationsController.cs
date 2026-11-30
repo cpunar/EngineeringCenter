@@ -78,7 +78,7 @@ namespace EngineeringCenter.Api.Controllers
                 OrganizationId = org.Id,
                 Username = dto.AdminUsername.Trim(),
                 FullName = dto.AdminFullName,
-                Role = UserRole.Admin,
+                Role = RoleRules.FirstAccountRole(org.Type),
                 IsActive = true
             };
             admin.PasswordHash = Hasher.HashPassword(admin, dto.AdminPassword);

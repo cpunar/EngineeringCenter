@@ -1,4 +1,4 @@
-﻿using EngineeringCenter.Application.Enums;
+using EngineeringCenter.Application.Enums;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,7 +14,7 @@ namespace EngineeringCenter.Application.Entities
         public string Username { get; set; } = null!;
         public string PasswordHash { get; set; } = null!;
         public string? FullName { get; set; }
-        public UserRole Role { get; set; } = UserRole.User;
+        public UserRole Role { get; set; } = UserRole.Engineer;
         public bool IsActive { get; set; } = true;
 
         // Permissions the admin can switch on for this user

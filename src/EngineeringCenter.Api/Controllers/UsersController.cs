@@ -2,6 +2,7 @@ using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
 using EngineeringCenter.Infrastructure.Persistence;
+using EngineeringCenter.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -20,10 +21,12 @@ namespace EngineeringCenter.Api.Controllers
     public class UsersController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly TechnicianAssignmentService _assignments;
 
-        public UsersController(AppDbContext context)
+        public UsersController(AppDbContext context, TechnicianAssignmentService assignments)
         {
             _context = context;
+            _assignments = assignments;
         }
 
         private static readonly PasswordHasher<EngineeringCenter.Application.Entities.User> Hasher = new();
@@ -159,6 +162,7 @@ namespace EngineeringCenter.Api.Controllers
                 return BadRequest("You can't deactivate your own account.");
 
             var oldRole = user.Role;
+            var wasActive = user.IsActive;
             user.FullName = dto.FullName;
             user.Role = dto.Role;
             user.IsActive = dto.IsActive;
@@ -193,6 +197,14 @@ namespace EngineeringCenter.Api.Controllers
                 }
             }
 
+            // Technician side effects (staged here, saved together with the change below).
+            if (oldRole == UserRole.DepartmentTechnician && dto.Role != UserRole.DepartmentTechnician)
+                await _assignments.RemoveForUserAsync(user.Id, CurrentUsername);
+            else if (dto.Role == UserRole.DepartmentTechnician && wasActive && !dto.IsActive)
+                await _assignments.OrphanForUserAsync(user.Id, CurrentUsername);
+            else if (dto.Role == UserRole.DepartmentTechnician && !wasActive && dto.IsActive)
+                await _assignments.RestoreForUserAsync(user.Id, CurrentUsername);
+
             _context.Audit(CurrentUsername, "user.update", nameof(User), user.Id,
                 $"username={user.Username}; role={oldRole}->{user.Role}; active={user.IsActive}; passwordChanged={!string.IsNullOrWhiteSpace(dto.Password)}");
             await _context.SaveChangesAsync();   // change + audit row in one save
@@ -216,6 +228,8 @@ namespace EngineeringCenter.Api.Controllers
                 return BadRequest("You can't delete the last active admin.");
 
             _context.UserDepartments.RemoveRange(user.UserDepartments);
+            if (user.Role == UserRole.DepartmentTechnician)
+                await _assignments.RemoveForUserAsync(user.Id, CurrentUsername);   // a deleted technician keeps no devices
             _context.Users.Remove(user);
             _context.Audit(CurrentUsername, "user.delete", nameof(User), user.Id, $"username={user.Username}");
 

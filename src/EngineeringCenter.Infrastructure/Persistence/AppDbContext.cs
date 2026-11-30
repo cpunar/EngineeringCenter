@@ -45,6 +45,9 @@ namespace EngineeringCenter.Infrastructure.Persistence
         public DbSet<Team> Teams => Set<Team>();
         public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+        public DbSet<DeviceTechnicianAssignment> DeviceTechnicianAssignments => Set<DeviceTechnicianAssignment>();
+        public DbSet<FaultReport> FaultReports => Set<FaultReport>();
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         // Adds an audit row to the current unit of work. It is saved by the caller's own
         // SaveChanges, so the change and its audit row succeed or fail together.

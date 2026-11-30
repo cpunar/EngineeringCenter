@@ -1,4 +1,5 @@
-﻿using EngineeringCenter.Application.Entities;
+using EngineeringCenter.Api.Tenancy;
+using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -32,6 +33,8 @@ namespace EngineeringCenter.Api.Controllers
         };
         private const long MaxUploadBytes = 20 * 1024 * 1024; // 20 MB
 
+        private string? CurrentUsername => User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
         [HttpPost("upload")]
         [RequestSizeLimit(MaxUploadBytes)]
         public async Task<IActionResult> UploadDocument(
@@ -58,7 +61,16 @@ namespace EngineeringCenter.Api.Controllers
             }
 
             // 2. Find the Device to get its InternalId
-            var device = await _context.Devices.FirstOrDefaultAsync(e => e.Id == deviceId);
+            // Only devices the user may work with (a technician: only assigned devices).
+            var deviceQuery = _context.Devices.AsQueryable();
+            if (AccessRules.IsTechnician(User))
+                deviceQuery = AccessRules.AssignedTo(_context, deviceQuery, CurrentUsername);
+            else
+            {
+                var allowed = await AccessRules.AllowedDepartmentIdsAsync(_context, User);
+                if (allowed != null) deviceQuery = deviceQuery.Where(d => allowed.Contains(d.DepartmentId));
+            }
+            var device = await deviceQuery.FirstOrDefaultAsync(e => e.Id == deviceId);
             if (device == null) return NotFound("Device not found.");
 
             // 3. Create the safe folder
@@ -105,6 +117,13 @@ namespace EngineeringCenter.Api.Controllers
         {
             var document = await _context.Documents.FirstOrDefaultAsync(e => e.Id == id);
             if (document == null) return NotFound();
+
+            // A technician may delete only their own uploads.
+            if (AccessRules.IsTechnician(User))
+            {
+                var mine = await _context.Documents.AnyAsync(e => e.Id == id && e.UploadedBy != null && e.UploadedBy.Username == CurrentUsername);
+                if (!mine) return StatusCode(403, "You can delete only your own uploads.");
+            }
 
             // 1. Delete the physical file from the disk
             string filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", document.FilePath.TrimStart('/'));

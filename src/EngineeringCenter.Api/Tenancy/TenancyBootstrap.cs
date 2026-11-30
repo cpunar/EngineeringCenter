@@ -85,6 +85,12 @@ namespace EngineeringCenter.Api.Tenancy
             }
             if (pending.Count > 0) await db.SaveChangesAsync();
 
+            // Vendors may only hold vendor roles: their old "Admin" accounts become VendorIT.
+            var vendorOrgIds = db.Organizations.Where(o => o.Type == OrganizationType.Vendor).Select(o => o.Id);
+            await db.Users.IgnoreQueryFilters()
+                .Where(u => u.Role == UserRole.Admin && u.OrganizationId != null && vendorOrgIds.Contains(u.OrganizationId.Value))
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.Role, UserRole.VendorIT));
+
             // Platform owner account, taken from user-secrets (SuperAdmin:Username / SuperAdmin:Password).
             var username = config["SuperAdmin:Username"];
             var password = config["SuperAdmin:Password"];
