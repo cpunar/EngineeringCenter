@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Infrastructure.Persistence;
@@ -58,7 +59,7 @@ namespace EngineeringCenter.Api.Controllers
 
             if (company == null) return NotFound("Company not found.");
 
-            var allowedDeptIds = await Access.AllowedDepartmentIdsAsync(_context, User);
+            var allowedDeptIds = await AccessRules.AllowedDepartmentIdsAsync(_context, User);
             var devices = _context.Devices.AsQueryable();
             if (allowedDeptIds != null)
                 devices = devices.Where(d => allowedDeptIds.Contains(d.DepartmentId));
@@ -78,7 +79,7 @@ namespace EngineeringCenter.Api.Controllers
 
             // Contracts are visible to admins and to users with the overview permission.
             object contracts = Array.Empty<object>();
-            if (Access.Has(User, Access.Overview))
+            if (AccessRules.Has(User, AccessRules.Overview))
             {
                 contracts = await _context.Contracts
                     .Where(c => c.CompanyId == id)
@@ -92,7 +93,7 @@ namespace EngineeringCenter.Api.Controllers
 
         // Any signed-in user may add a maintenance company while working on a device.
         [HttpPost]
-        public async Task<IActionResult> AddCompany([FromBody] CompanyDto dto)
+        public async Task<IActionResult> AddCompany([FromBody] SaveCompanyRequest dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Name))
                 return BadRequest("Company name is required.");
@@ -120,7 +121,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> UpdateCompany(int id, [FromBody] CompanyDto dto)
+        public async Task<IActionResult> UpdateCompany(int id, [FromBody] SaveCompanyRequest dto)
         {
             var company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == id);
             if (company == null) return NotFound("Company not found.");
@@ -149,7 +150,7 @@ namespace EngineeringCenter.Api.Controllers
         // ---- contact persons ----
         [Authorize(Roles = "Admin")]
         [HttpPost("{id:int}/contacts")]
-        public async Task<IActionResult> AddContact(int id, [FromBody] ContactDto dto)
+        public async Task<IActionResult> AddContact(int id, [FromBody] SaveCompanyContactRequest dto)
         {
             if (!await _context.Companies.AnyAsync(c => c.Id == id)) return NotFound("Company not found.");
             if (string.IsNullOrWhiteSpace(dto.Name)) return BadRequest("Contact name is required.");
@@ -169,7 +170,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPut("contacts/{contactId:int}")]
-        public async Task<IActionResult> UpdateContact(int contactId, [FromBody] ContactDto dto)
+        public async Task<IActionResult> UpdateContact(int contactId, [FromBody] SaveCompanyContactRequest dto)
         {
             var contact = await _context.CompanyContacts.FirstOrDefaultAsync(c => c.Id == contactId);
             if (contact == null) return NotFound("Contact not found.");
@@ -211,22 +212,5 @@ namespace EngineeringCenter.Api.Controllers
             }
             await _context.SaveChangesAsync();
         }
-    }
-
-    public class CompanyDto
-    {
-        public string Name { get; set; } = string.Empty;
-        public string? ContactInfo { get; set; }
-        public string? Notes { get; set; }
-        public bool IsManufacturer { get; set; }
-        public bool IsMaintenance { get; set; } = true;
-    }
-
-    public class ContactDto
-    {
-        public string Name { get; set; } = string.Empty;
-        public string? Role { get; set; }
-        public string? Phone { get; set; }
-        public string? Email { get; set; }
     }
 }

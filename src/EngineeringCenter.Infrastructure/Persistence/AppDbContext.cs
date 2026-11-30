@@ -36,12 +36,26 @@ namespace EngineeringCenter.Infrastructure.Persistence
         public DbSet<CompanyContact> CompanyContacts => Set<CompanyContact>();
         public DbSet<Contract> Contracts => Set<Contract>();
         public DbSet<ContractDevice> ContractDevices => Set<ContractDevice>();
-        public DbSet<PartCatalog> PartCatalogs => Set<PartCatalog>();
+        public DbSet<DeviceTypePart> DeviceTypeParts => Set<DeviceTypePart>();
         public DbSet<MaintenanceEvent> MaintenanceEvents => Set<MaintenanceEvent>();
         public DbSet<StoreItem> StoreItems => Set<StoreItem>();
         public DbSet<StoreItemDocument> StoreItemDocuments => Set<StoreItemDocument>();
         public DbSet<SupplyRequest> SupplyRequests => Set<SupplyRequest>();
-        public DbSet<RequestLog> RequestLogs => Set<RequestLog>();
+        public DbSet<SupplyRequestLog> SupplyRequestLogs => Set<SupplyRequestLog>();
+        public DbSet<Team> Teams => Set<Team>();
+        public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
+        public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+        // Adds an audit row to the current unit of work. It is saved by the caller's own
+        // SaveChanges, so the change and its audit row succeed or fail together.
+        public void Audit(string? actor, string action, string entityType, object? entityId, string? details = null)
+        {
+            AuditLogs.Add(new AuditLog
+            {
+                ActorUsername = actor, Action = action, EntityType = entityType,
+                EntityId = entityId?.ToString(), Details = details
+            });
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

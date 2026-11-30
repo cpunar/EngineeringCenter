@@ -52,7 +52,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[OrganizationId] IS NOT NULL");
 
-                    b.ToTable("Brands");
+                    b.ToTable("Brands", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Building", b =>
@@ -88,7 +88,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[OrganizationId] IS NOT NULL");
 
-                    b.ToTable("Buildings");
+                    b.ToTable("Buildings", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Company", b =>
@@ -129,7 +129,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[OrganizationId] IS NOT NULL");
 
-                    b.ToTable("Companies");
+                    b.ToTable("Companies", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.CompanyContact", b =>
@@ -169,7 +169,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
 
                     b.HasIndex("OrganizationId");
 
-                    b.ToTable("CompanyContacts");
+                    b.ToTable("CompanyContacts", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Contract", b =>
@@ -216,7 +216,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
 
                     b.HasIndex("OrganizationId");
 
-                    b.ToTable("Contracts");
+                    b.ToTable("Contracts", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.ContractDevice", b =>
@@ -245,7 +245,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.HasIndex("ContractId", "DeviceId")
                         .IsUnique();
 
-                    b.ToTable("ContractDevices");
+                    b.ToTable("ContractDevices", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Department", b =>
@@ -285,7 +285,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[OrganizationId] IS NOT NULL");
 
-                    b.ToTable("Departments");
+                    b.ToTable("Departments", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Device", b =>
@@ -395,7 +395,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[OrganizationId] IS NOT NULL");
 
-                    b.ToTable("Devices");
+                    b.ToTable("Devices", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.DeviceType", b =>
@@ -435,7 +435,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[OrganizationId] IS NOT NULL");
 
-                    b.ToTable("DeviceTypes");
+                    b.ToTable("DeviceTypes", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Document", b =>
@@ -500,7 +500,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[OrganizationId] IS NOT NULL");
 
-                    b.ToTable("Documents");
+                    b.ToTable("Documents", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.DocumentType", b =>
@@ -540,7 +540,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[OrganizationId] IS NOT NULL");
 
-                    b.ToTable("DocumentTypes");
+                    b.ToTable("DocumentTypes", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.MaintenanceEvent", b =>
@@ -601,7 +601,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
 
                     b.HasIndex("OrganizationId");
 
-                    b.ToTable("MaintenanceEvents");
+                    b.ToTable("MaintenanceEvents", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Organization", b =>
@@ -638,7 +638,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("Organizations");
+                    b.ToTable("Organizations", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.PartCatalog", b =>
@@ -668,7 +668,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[OrganizationId] IS NOT NULL");
 
-                    b.ToTable("PartCatalogs");
+                    b.ToTable("PartCatalogs", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.RequestLog", b =>
@@ -708,7 +708,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
 
                     b.HasIndex("RequestId");
 
-                    b.ToTable("RequestLogs");
+                    b.ToTable("RequestLogs", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Room", b =>
@@ -740,7 +740,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.HasIndex("BuildingId", "Name")
                         .IsUnique();
 
-                    b.ToTable("Rooms");
+                    b.ToTable("Rooms", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.StoreItem", b =>
@@ -786,7 +786,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
 
                     b.HasIndex("SourceDeviceId");
 
-                    b.ToTable("StoreItems");
+                    b.ToTable("StoreItems", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.StoreItemDocument", b =>
@@ -821,7 +821,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
 
                     b.HasIndex("StoreItemId");
 
-                    b.ToTable("StoreItemDocuments");
+                    b.ToTable("StoreItemDocuments", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.SupplyRequest", b =>
@@ -906,7 +906,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[OrganizationId] IS NOT NULL");
 
-                    b.ToTable("SupplyRequests");
+                    b.ToTable("SupplyRequests", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.User", b =>
@@ -958,7 +958,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
                     b.HasIndex("Username")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.UserDepartment", b =>
@@ -973,7 +973,7 @@ namespace EngineeringCenter.Infrastructure.Migrations
 
                     b.HasIndex("DepartmentId");
 
-                    b.ToTable("UserDepartments");
+                    b.ToTable("UserDepartments", (string)null);
                 });
 
             modelBuilder.Entity("EngineeringCenter.Application.Entities.Brand", b =>

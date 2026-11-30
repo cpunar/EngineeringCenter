@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Infrastructure.Persistence;
@@ -29,7 +30,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            if (!Access.Has(User, Access.Overview)) return Forbid();
+            if (!AccessRules.Has(User, AccessRules.Overview)) return Forbid();
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             var list = await _context.Contracts
@@ -52,7 +53,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> Get(int id)
         {
-            if (!Access.Has(User, Access.Overview)) return Forbid();
+            if (!AccessRules.Has(User, AccessRules.Overview)) return Forbid();
 
             var c = await _context.Contracts
                 .Where(x => x.Id == id)
@@ -76,7 +77,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpGet("expiring")]
         public async Task<IActionResult> Expiring([FromQuery] int days = 90)
         {
-            if (!Access.Has(User, Access.Overview)) return Forbid();
+            if (!AccessRules.Has(User, AccessRules.Overview)) return Forbid();
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var until = today.AddDays(Math.Clamp(days, 1, 730));
 
@@ -98,7 +99,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] ContractDto dto)
+        public async Task<IActionResult> Create([FromBody] SaveContractRequest dto)
         {
             var error = await ValidateAsync(dto);
             if (error != null) return BadRequest(error);
@@ -122,7 +123,7 @@ namespace EngineeringCenter.Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] ContractDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] SaveContractRequest dto)
         {
             var contract = await _context.Contracts.Include(c => c.Devices).FirstOrDefaultAsync(c => c.Id == id);
             if (contract == null) return NotFound("Contract not found.");
@@ -158,7 +159,7 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Contract deleted." });
         }
 
-        private async Task<string?> ValidateAsync(ContractDto dto)
+        private async Task<string?> ValidateAsync(SaveContractRequest dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Number)) return "Contract number is required.";
             if (dto.EndDate < dto.StartDate) return "The end date must be after the start date.";
@@ -169,16 +170,5 @@ namespace EngineeringCenter.Api.Controllers
                 return "One or more devices are invalid.";
             return null;
         }
-    }
-
-    public class ContractDto
-    {
-        public string Number { get; set; } = string.Empty;
-        public int CompanyId { get; set; }
-        public string? Type { get; set; }
-        public DateOnly StartDate { get; set; }
-        public DateOnly EndDate { get; set; }
-        public string? Notes { get; set; }
-        public int[]? DeviceIds { get; set; }
     }
 }

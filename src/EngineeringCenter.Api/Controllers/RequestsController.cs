@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -23,7 +24,7 @@ namespace EngineeringCenter.Api.Controllers
             _context = context;
         }
 
-        private bool CanManage => Access.Has(User, Access.Requests);
+        private bool CanManage => AccessRules.Has(User, AccessRules.Requests);
         private string? Username => User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
         private async Task<IQueryable<SupplyRequest>> VisibleAsync()
@@ -31,7 +32,7 @@ namespace EngineeringCenter.Api.Controllers
             var q = _context.SupplyRequests.AsQueryable();
             if (CanManage) return q;
 
-            var allowed = await Access.AllowedDepartmentIdsAsync(_context, User);
+            var allowed = await AccessRules.AllowedDepartmentIdsAsync(_context, User);
             return allowed == null ? q : q.Where(r => allowed.Contains(r.DepartmentId));
         }
 
@@ -93,7 +94,7 @@ namespace EngineeringCenter.Api.Controllers
             var q = await VisibleAsync();
             if (!await q.AnyAsync(r => r.Id == id)) return NotFound("Request not found.");
 
-            var logs = await _context.RequestLogs
+            var logs = await _context.SupplyRequestLogs
                 .Where(l => l.RequestId == id)
                 .OrderBy(l => l.At)
                 .Select(l => new { FromStage = (int?)l.FromStage, ToStage = (int)l.ToStage, l.At, l.ByUsername, l.Note })
@@ -102,7 +103,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateRequestDto dto)
+        public async Task<IActionResult> Create([FromBody] CreateSupplyRequestRequest dto)
         {
             if (!CanManage) return Forbid();
             if (string.IsNullOrWhiteSpace(dto.RequestNumber)) return BadRequest("Request number is required.");
@@ -118,7 +119,7 @@ namespace EngineeringCenter.Api.Controllers
             {
                 var original = await _context.SupplyRequests.FirstOrDefaultAsync(r => r.Id == dto.RedoOfId.Value);
                 if (original == null) return BadRequest("The original request was not found.");
-                if (original.Stage != RequestStage.Cancelled) return BadRequest("Only a cancelled request can be redone.");
+                if (original.Stage != SupplyRequestStage.Cancelled) return BadRequest("Only a cancelled request can be redone.");
             }
 
             var request = new SupplyRequest
@@ -132,7 +133,7 @@ namespace EngineeringCenter.Api.Controllers
                 RedoOfId = dto.RedoOfId,
                 CreatedByUsername = Username
             };
-            request.Logs.Add(new RequestLog { FromStage = null, ToStage = RequestStage.Requested, ByUsername = Username });
+            request.Logs.Add(new SupplyRequestLog { FromStage = null, ToStage = SupplyRequestStage.Requested, ByUsername = Username });
 
             _context.SupplyRequests.Add(request);
             await _context.SaveChangesAsync();
@@ -140,7 +141,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         [HttpPost("{id:int}/move")]
-        public async Task<IActionResult> Move(int id, [FromBody] MoveRequestDto dto)
+        public async Task<IActionResult> Move(int id, [FromBody] MoveSupplyRequestRequest dto)
         {
             if (!CanManage) return Forbid();
 
@@ -151,35 +152,35 @@ namespace EngineeringCenter.Api.Controllers
             var to = dto.ToStage;
 
             bool allowed =
-                (from == RequestStage.Requested && (to == RequestStage.UnderReview || to == RequestStage.Cancelled)) ||
-                (from == RequestStage.UnderReview && (to == RequestStage.Importing || to == RequestStage.Cancelled)) ||
-                (from == RequestStage.Importing && to == RequestStage.Delivered);
+                (from == SupplyRequestStage.Requested && (to == SupplyRequestStage.UnderReview || to == SupplyRequestStage.Cancelled)) ||
+                (from == SupplyRequestStage.UnderReview && (to == SupplyRequestStage.Importing || to == SupplyRequestStage.Cancelled)) ||
+                (from == SupplyRequestStage.Importing && to == SupplyRequestStage.Delivered);
             if (!allowed) return BadRequest("This move is not allowed.");
 
-            if (to == RequestStage.Importing)
+            if (to == SupplyRequestStage.Importing)
             {
                 var orderNo = dto.SupplyOrderNumber?.Trim();
                 if (string.IsNullOrEmpty(orderNo)) return BadRequest("The supply order number is required.");
                 request.SupplyOrderNumber = orderNo;
                 request.ApprovedAt = DateTime.UtcNow;
             }
-            if (to == RequestStage.Cancelled)
+            if (to == SupplyRequestStage.Cancelled)
             {
                 if (string.IsNullOrWhiteSpace(dto.Reason)) return BadRequest("Please give the reason for cancelling.");
                 request.CancelReason = dto.Reason.Trim();
                 request.CancelledAt = DateTime.UtcNow;
             }
-            if (to == RequestStage.Delivered) request.DeliveredAt = DateTime.UtcNow;
+            if (to == SupplyRequestStage.Delivered) request.DeliveredAt = DateTime.UtcNow;
 
             request.Stage = to;
             request.UpdatedAt = DateTime.UtcNow;
-            _context.RequestLogs.Add(new RequestLog
+            _context.SupplyRequestLogs.Add(new SupplyRequestLog
             {
                 RequestId = request.Id,
                 FromStage = from,
                 ToStage = to,
                 ByUsername = Username,
-                Note = to == RequestStage.Cancelled ? dto.Reason : dto.SupplyOrderNumber
+                Note = to == SupplyRequestStage.Cancelled ? dto.Reason : dto.SupplyOrderNumber
             });
 
             await _context.SaveChangesAsync();
@@ -193,30 +194,12 @@ namespace EngineeringCenter.Api.Controllers
             if (!CanManage) return Forbid();
             var request = await _context.SupplyRequests.FirstOrDefaultAsync(r => r.Id == id);
             if (request == null) return NotFound("Request not found.");
-            if (request.Stage != RequestStage.Delivered) return BadRequest("Only a delivered request can be deleted.");
+            if (request.Stage != SupplyRequestStage.Delivered) return BadRequest("Only a delivered request can be deleted.");
 
             request.IsArchived = true;
             request.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
             return Ok(new { Message = "Deleted." });
         }
-    }
-
-    public class CreateRequestDto
-    {
-        public int DepartmentId { get; set; }
-        public string RequestNumber { get; set; } = string.Empty;
-        public RequestKind Kind { get; set; }
-        public string ItemName { get; set; } = string.Empty;
-        public int Quantity { get; set; } = 1;
-        public string? Notes { get; set; }
-        public int? RedoOfId { get; set; }
-    }
-
-    public class MoveRequestDto
-    {
-        public RequestStage ToStage { get; set; }
-        public string? SupplyOrderNumber { get; set; }
-        public string? Reason { get; set; }
     }
 }

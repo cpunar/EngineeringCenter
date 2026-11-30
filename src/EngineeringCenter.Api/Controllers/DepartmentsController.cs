@@ -1,4 +1,5 @@
-﻿using EngineeringCenter.Api.DTOs;
+using EngineeringCenter.Api.Dtos;
+using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,7 +45,7 @@ namespace EngineeringCenter.Api.Controllers
         // Rename and/or activate / deactivate. The Code never changes.
         [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateDepartment(int id, [FromBody] UpdateDepartmentDto dto)
+        public async Task<IActionResult> UpdateDepartment(int id, [FromBody] UpdateDepartmentRequest dto)
         {
             if (dto == null || string.IsNullOrWhiteSpace(dto.NameAr))
                 return BadRequest("Department name is required.");
@@ -88,11 +89,5 @@ namespace EngineeringCenter.Api.Controllers
 
             return Ok(new { Message = "Department deleted successfully." });
         }
-    }
-
-    public class UpdateDepartmentDto
-    {
-        public string NameAr { get; set; } = string.Empty;
-        public bool? IsActive { get; set; }   // leave out to keep the current value
     }
 }

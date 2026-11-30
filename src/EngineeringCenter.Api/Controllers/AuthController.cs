@@ -1,4 +1,5 @@
-﻿using EngineeringCenter.Infrastructure.Persistence;
+using EngineeringCenter.Api.Dtos;
+using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -29,7 +30,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] LoginDto request)
+        public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
             // Nobody is logged in yet, so the organization filter must be skipped for this lookup.
             var user = await _context.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Username == request.Username);
@@ -131,11 +132,5 @@ namespace EngineeringCenter.Api.Controllers
 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
-    }
-
-    public class LoginDto
-    {
-        public string Username { get; set; } = string.Empty;
-        public string Password { get; set; } = string.Empty;
     }
 }
