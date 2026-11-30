@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 namespace EngineeringCenter.Api.Controllers
 {
     // User management is Admin-only (before, any logged-in user could list and create users).
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,VendorIT")]
     [ApiController]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
@@ -32,7 +32,17 @@ namespace EngineeringCenter.Api.Controllers
 
         // True if at least one OTHER active admin exists besides the given user
         private Task<bool> AnotherActiveAdminExistsAsync(int excludeUserId) =>
-            _context.Users.AnyAsync(u => u.Id != excludeUserId && u.IsActive && u.Role == UserRole.Admin);
+            _context.Users.AnyAsync(u => u.Id != excludeUserId && u.IsActive && (u.Role == UserRole.Admin || u.Role == UserRole.VendorIT));
+
+        // Checks the role against the type of the caller's organization (hospital or vendor).
+        private async Task<string?> RoleErrorAsync(UserRole role)
+        {
+            var orgClaim = User.FindFirst("org")?.Value;
+            if (!int.TryParse(orgClaim, out var orgId)) return "No organization.";
+            var orgType = await _context.Organizations.Where(o => o.Id == orgId).Select(o => (OrganizationType?)o.Type).FirstOrDefaultAsync();
+            if (orgType == null) return "Organization not found.";
+            return RoleRules.IsAllowed(orgType.Value, role) ? null : "This role can't be assigned in this type of organization.";
+        }
 
         [HttpGet]
         public async Task<IActionResult> GetUsers()
@@ -84,8 +94,8 @@ namespace EngineeringCenter.Api.Controllers
             if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
                 return BadRequest("Username already exists.");
 
-            if (dto.Role == UserRole.SuperAdmin)
-                return BadRequest("This role can't be assigned here.");
+            var roleError = await RoleErrorAsync(dto.Role);
+            if (roleError != null) return BadRequest(roleError);
 
             if (dto.DepartmentIds != null && dto.DepartmentIds.Any())
             {
@@ -109,18 +119,12 @@ namespace EngineeringCenter.Api.Controllers
             };
             user.PasswordHash = Hasher.HashPassword(user, dto.Password);
 
-            _context.Users.Add(user);
-            await _context.SaveChangesAsync();
+            foreach (var deptId in (dto.DepartmentIds ?? Array.Empty<int>()).Distinct())
+                user.UserDepartments.Add(new UserDepartment { DepartmentId = deptId });
 
-            // Assign Departments
-            if (dto.DepartmentIds != null && dto.DepartmentIds.Any())
-            {
-                foreach (var deptId in dto.DepartmentIds)
-                {
-                    _context.UserDepartments.Add(new UserDepartment { UserId = user.Id, DepartmentId = deptId });
-                }
-                await _context.SaveChangesAsync();
-            }
+            _context.Users.Add(user);
+            _context.Audit(CurrentUsername, "user.create", nameof(User), user.Username, $"role={user.Role}");
+            await _context.SaveChangesAsync();   // user + departments + audit row in ONE save
 
             return Ok(new { Message = "User created successfully." });
         }
@@ -137,12 +141,13 @@ namespace EngineeringCenter.Api.Controllers
 
             if (user == null) return NotFound("User not found.");
 
-            if (dto.Role == UserRole.SuperAdmin)
-                return BadRequest("This role can't be assigned here.");
+            if (user.Role == UserRole.SuperAdmin) return BadRequest("This account can't be edited here.");
+            var roleError = await RoleErrorAsync(dto.Role);
+            if (roleError != null) return BadRequest(roleError);
 
             bool isSelf = string.Equals(user.Username, CurrentUsername, StringComparison.OrdinalIgnoreCase);
-            bool wasActiveAdmin = user.IsActive && user.Role == UserRole.Admin;
-            bool willBeActiveAdmin = dto.IsActive && dto.Role == UserRole.Admin;
+            bool wasActiveAdmin = user.IsActive && RoleRules.IsOrgAdmin(user.Role);
+            bool willBeActiveAdmin = dto.IsActive && RoleRules.IsOrgAdmin(dto.Role);
 
             // Never leave the system without an active admin
             if (wasActiveAdmin && !willBeActiveAdmin && !await AnotherActiveAdminExistsAsync(user.Id))
@@ -152,6 +157,7 @@ namespace EngineeringCenter.Api.Controllers
             if (isSelf && !dto.IsActive)
                 return BadRequest("You can't deactivate your own account.");
 
+            var oldRole = user.Role;
             user.FullName = dto.FullName;
             user.Role = dto.Role;
             user.IsActive = dto.IsActive;
@@ -186,7 +192,9 @@ namespace EngineeringCenter.Api.Controllers
                 }
             }
 
-            await _context.SaveChangesAsync();
+            _context.Audit(CurrentUsername, "user.update", nameof(User), user.Id,
+                $"username={user.Username}; role={oldRole}->{user.Role}; active={user.IsActive}; passwordChanged={!string.IsNullOrWhiteSpace(dto.Password)}");
+            await _context.SaveChangesAsync();   // change + audit row in one save
             return Ok(new { Message = "User updated successfully." });
         }
 
@@ -203,11 +211,12 @@ namespace EngineeringCenter.Api.Controllers
             if (string.Equals(user.Username, CurrentUsername, StringComparison.OrdinalIgnoreCase))
                 return BadRequest("You can't delete your own account.");
 
-            if (user.IsActive && user.Role == UserRole.Admin && !await AnotherActiveAdminExistsAsync(user.Id))
+            if (user.IsActive && RoleRules.IsOrgAdmin(user.Role) && !await AnotherActiveAdminExistsAsync(user.Id))
                 return BadRequest("You can't delete the last active admin.");
 
             _context.UserDepartments.RemoveRange(user.UserDepartments);
             _context.Users.Remove(user);
+            _context.Audit(CurrentUsername, "user.delete", nameof(User), user.Id, $"username={user.Username}");
 
             try
             {
