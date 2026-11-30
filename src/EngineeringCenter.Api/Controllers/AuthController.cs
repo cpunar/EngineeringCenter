@@ -82,7 +82,12 @@ namespace EngineeringCenter.Api.Controllers
                 return StatusCode(403, new { Message = "This account does not belong to an organization." });
             }
 
-            var token = GenerateJwtToken(user.Username, user.Role.ToString(), user.OrganizationId);
+            var perms = new List<string>();
+            if (user.HasOverview) perms.Add("overview");
+            if (user.IsRequestsOfficer) perms.Add("requests");
+            if (user.IsStoreKeeper) perms.Add("store");
+
+            var token = GenerateJwtToken(user.Username, user.Role.ToString(), user.OrganizationId, perms);
 
             return Ok(new
             {
@@ -90,6 +95,7 @@ namespace EngineeringCenter.Api.Controllers
                 Username = user.Username,
                 FullName = user.FullName,
                 Role = user.Role.ToString(),
+                Permissions = perms,
                 OrganizationId = user.OrganizationId,
                 OrganizationName = orgName
             });
@@ -102,7 +108,7 @@ namespace EngineeringCenter.Api.Controllers
         private static bool IsHashed(string value) =>
             value.Length > 60 && value.StartsWith("AQAAAA", StringComparison.Ordinal);
 
-        private string GenerateJwtToken(string username, string role, int? organizationId)
+        private string GenerateJwtToken(string username, string role, int? organizationId, IEnumerable<string> perms)
         {
             var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
             var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
@@ -114,6 +120,7 @@ namespace EngineeringCenter.Api.Controllers
             };
             if (organizationId != null)
                 claims.Add(new Claim("org", organizationId.Value.ToString()));
+            foreach (var p in perms) claims.Add(new Claim("perm", p));
 
             var token = new JwtSecurityToken(
                 _config["Jwt:Issuer"],

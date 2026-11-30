@@ -1,0 +1,50 @@
+<div class="page-head">
+  <div><h1>مخزن الكهنة</h1><p class="muted small">القطع المستهلكة والأجهزة الخارجة من الخدمة</p></div>
+  <button class="btn btn-primary" type="button" (click)="openNew()">+ إضافة صنف</button>
+</div>
+<div class="toolbar"><input class="input grow" type="search" placeholder="بحث…" [(ngModel)]="search" (keyup.enter)="load()" /><button class="btn btn-ghost" type="button" (click)="load()">بحث</button></div>
+
+@if (!loaded) { <div class="empty">جاري التحميل…</div> }
+@else if (items.length === 0) { <div class="card empty">المخزن فارغ</div> }
+@else {
+  <div class="grid grid-2">
+    @for (i of items; track i.id) {
+      <div class="card" style="cursor:pointer" (click)="openEdit(i)">
+        <div style="display:flex;justify-content:space-between;gap:8px"><h3>{{ i.name }}</h3><span class="badge badge-neutral">× {{ i.quantity }}</span></div>
+        @if (i.sourceLabel) { <p class="small muted" style="margin:4px 0">المصدر: {{ i.sourceLabel }}</p> }
+        <p class="small muted" style="margin:0"><span class="ltr">{{ (i.receivedAt + '').slice(0, 10) }}</span> @if (i.documents?.length) { · 📎 {{ i.documents.length }} }</p>
+      </div>
+    }
+  </div>
+}
+
+@if (editing) {
+  <div class="backdrop" (click)="close()">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ editing.id ? 'تعديل صنف' : 'صنف جديد' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="close()" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="form-grid">
+          <div class="field"><label class="lbl">الاسم *</label><input class="input" [(ngModel)]="editing.name" /></div>
+          <div class="field"><label class="lbl">الكمية</label><input class="input ltr" type="number" min="1" [(ngModel)]="editing.quantity" /></div>
+          <div class="field"><label class="lbl">الجهاز المصدر (اختياري)</label><input class="input" [(ngModel)]="editing.sourceLabel" /></div>
+        </div>
+        <div class="field"><label class="lbl">ملاحظات</label><textarea class="input" [(ngModel)]="editing.notes"></textarea></div>
+        @if (editing.id) {
+          <h3 style="margin:10px 0 6px">المستندات</h3>
+          @for (d of editing.documents; track d.id) {
+            <div class="doc-row"><span class="small ltr">{{ d.originalFileName }}</span>
+              <span class="actions"><a class="btn btn-ghost btn-sm" [href]="url(d.filePath)" target="_blank" rel="noopener">فتح</a><button class="btn btn-danger btn-sm" type="button" (click)="delDoc(d)">حذف</button></span></div>
+          } @empty { <p class="muted small">لا توجد مستندات</p> }
+          <input class="input" type="file" (change)="upload($event)" style="margin-top:8px" />
+          @if (editing.sourceDeviceId && isAdmin) { <button class="btn btn-ghost" type="button" style="margin-top:10px" (click)="restore(editing)">↩ إعادة الجهاز للخدمة</button> }
+        } @else { <p class="hint">احفظ الصنف أولًا ثم أرفق المستندات.</p> }
+      </div>
+      <div class="sheet-foot">
+        @if (editing.id) { <button class="btn btn-danger" type="button" (click)="remove(editing)">حذف</button> }
+        <button class="btn btn-ghost" type="button" (click)="close()">إغلاق</button>
+        <button class="btn btn-primary" type="button" (click)="save()" [disabled]="!editing.name?.trim()">حفظ</button>
+      </div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

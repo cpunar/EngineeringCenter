@@ -1,183 +1,110 @@
-<div style="padding: 30px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; min-height: 100vh;">
-  
-  <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
-    <div>
-      <h2 style="margin: 0; color: #2c3e50;">لوحة تحكم المسؤول (Admin Dashboard)</h2>
-      <p style="margin: 5px 0 0 0; color: #7f8c8d; font-size: 14px;">إدارة المستخدمين، الأقسام، والشركات</p>
-    </div>
-    <div style="display: flex; gap: 10px;">
-      <a href="/dashboard" style="padding: 10px 20px; background-color: #3498db; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">لوحة القيادة (Dashboard)</a>
-      <a href="/devices" style="padding: 10px 20px; background-color: #2ecc71; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">الأجهزة (Devices)</a>
-    </div>
-  </div>
+<div class="page-head"><div><h1>الإدارة</h1><p class="muted small">المستخدمون والصلاحيات والأقسام والأنواع والاستيراد</p></div></div>
 
-  <div style="display: flex; gap: 20px; align-items: flex-start;">
-    
-    <div style="width: 250px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
-      <button (click)="setTab('users')" style="width: 100%; padding: 12px; border: none; border-radius: 6px; text-align: left; margin-bottom: 10px; cursor: pointer; font-weight: bold; font-size: 14px; background-color: transparent; color: #34495e;">👥 المستخدمين (Users)</button>
-      <button (click)="setTab('import')" style="width: 100%; padding: 12px; border: none; border-radius: 6px; text-align: left; margin-bottom: 10px; cursor: pointer; font-weight: bold; font-size: 14px; background-color: transparent; color: #34495e;">📁 استيراد إكسل (Excel Import)</button>
-      <button (click)="setTab('companies')" style="width: 100%; padding: 12px; border: none; border-radius: 6px; text-align: left; margin-bottom: 10px; cursor: pointer; font-weight: bold; font-size: 14px; background-color: transparent; color: #34495e;">🏢 الشركات (Companies)</button>
-      <button (click)="setTab('departments')" style="width: 100%; padding: 12px; border: none; border-radius: 6px; text-align: left; margin-bottom: 10px; cursor: pointer; font-weight: bold; font-size: 14px; background-color: transparent; color: #34495e;">🏥 الأقسام (Departments)</button>
-      <button (click)="setTab('types')" style="width: 100%; padding: 12px; border: none; border-radius: 6px; text-align: left; margin-bottom: 10px; cursor: pointer; font-weight: bold; font-size: 14px; background-color: transparent; color: #34495e;">⚙️ أنواع الأجهزة (Device Types)</button>
-      <button (click)="setTab('brands')" style="width: 100%; padding: 12px; border: none; border-radius: 6px; text-align: left; margin-bottom: 10px; cursor: pointer; font-weight: bold; font-size: 14px; background-color: transparent; color: #34495e;">🏷️ الماركات (Brands)</button>
-    </div>
-
-    <div style="flex: 1; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
-      
-      <!-- EXCEL IMPORT TAB -->
-      <div *ngIf="activeTab === 'import'">
-        <div style="border-bottom: 1px solid #ecf0f1; padding-bottom: 20px; margin-bottom: 30px;">
-          <h3 style="margin: 0; color: #2c3e50;">استيراد الأجهزة من إكسل</h3>
-          <p style="color: #7f8c8d; font-size: 14px; margin-top: 5px;">قم برفع ملف الإكسل الخاص بالأجهزة ليقوم النظام بإضافتها تلقائياً مع الأقسام والماركات.</p>
-        </div>
-
-        <div style="background: #f8f9fa; border: 2px dashed #bdc3c7; border-radius: 10px; padding: 40px; text-align: center; max-width: 600px; margin: 0 auto;">
-          <p style="font-size: 18px; color: #34495e; margin-bottom: 20px;">اختر ملف الإكسل (.xlsx)</p>
-          <input type="file" (change)="onFileSelected($event)" accept=".xlsx, .xls" style="margin-bottom: 20px; padding: 10px; background: white; border: 1px solid #ccc; border-radius: 6px; width: 100%;" />
-          <button (click)="uploadExcel()" [disabled]="!selectedFile || isUploading" style="padding: 12px 30px; background: #2ecc71; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%;">
-            {{ isUploading ? 'جاري الرفع...' : 'بدء الاستيراد (Start Import)' }}
-          </button>
-          <div *ngIf="uploadMessage" style="margin-top: 20px; padding: 15px; border-radius: 6px; font-weight: bold; background-color: #ecf0f1; color: #2c3e50;">
-            {{ uploadMessage }}
-          </div>
-        </div>
-      </div>
-
-      <!-- USERS TAB -->
-      <div *ngIf="activeTab === 'users'">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ecf0f1; padding-bottom: 20px; margin-bottom: 20px;">
-          <h3 style="margin: 0; color: #2c3e50;">إدارة المستخدمين</h3>
-          <button (click)="openUserModal()" style="padding: 10px 20px; background: #2ecc71; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">+ مستخدم جديد</button>
-        </div>
-        <table style="width: 100%; text-align: left; border-collapse: collapse; font-size: 14px;">
-          <thead style="background-color: #ecf0f1; color: #34495e;">
-            <tr>
-              <th style="padding: 12px; border-bottom: 2px solid #bdc3c7;">اسم المستخدم</th>
-              <th style="padding: 12px; border-bottom: 2px solid #bdc3c7;">الاسم</th>
-              <th style="padding: 12px; border-bottom: 2px solid #bdc3c7;">الصلاحية</th>
-              <th style="padding: 12px; border-bottom: 2px solid #bdc3c7;">الحالة</th>
-              <th style="padding: 12px; border-bottom: 2px solid #bdc3c7;">الأقسام</th>
-              <th style="padding: 12px; border-bottom: 2px solid #bdc3c7;">إجراءات</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let user of users" style="border-bottom: 1px solid #ecf0f1;">
-              <td style="padding: 12px; font-weight: bold; color: #3498db;">{{ user.username }}</td>
-              <td style="padding: 12px;">{{ user.fullName }}</td>
-              <td style="padding: 12px;">
-                <span style="background: #95a5a6; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold;">{{ user.role }}</span>
-              </td>
-              <td style="padding: 12px;">
-                <span [style.background]="user.isActive ? '#2ecc71' : '#e74c3c'" style="color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold;">{{ user.isActive ? 'نشط' : 'معطل' }}</span>
-              </td>
-              <td style="padding: 12px; color: #7f8c8d;">
-                <span *ngFor="let dept of user.departments" style="display: inline-block; background: #e8f4f8; color: #31708f; padding: 4px 8px; border-radius: 4px; font-size: 12px; margin-right: 5px; margin-bottom: 5px;">{{ dept }}</span>
-              </td>
-              <td style="padding: 12px;">
-                <div style="display: flex; gap: 5px;">
-                  <button (click)="openEditUserModal(user)" style="padding: 4px 8px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">تعديل</button>
-                  <button (click)="deleteUser(user)" style="padding: 4px 8px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">حذف</button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- LOOKUPS TABS -->
-      <div *ngIf="activeTab !== 'users' && activeTab !== 'import'">
-        <div style="display: flex; gap: 10px; margin-bottom: 25px; border-bottom: 1px solid #ecf0f1; padding-bottom: 25px;">
-          <input type="text" [(ngModel)]="newItemName" (keyup.enter)="addItem()" placeholder="أدخل الاسم الجديد هنا..." style="flex: 1; padding: 12px; border: 1px solid #bdc3c7; border-radius: 6px;" />
-          <button (click)="addItem()" style="padding: 12px 25px; background: #2ecc71; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">إضافة</button>
-        </div>
-
-        <ul style="list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-          <ng-container *ngIf="activeTab === 'companies'">
-            <li *ngFor="let item of companies" style="padding: 12px; background: #f8f9fa; border: 1px solid #ecf0f1; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
-              <span style="color: #2c3e50; font-weight: bold;">{{ item.name }}</span>
-              <div style="display: flex; gap: 5px;">
-                <a [href]="'/company/' + item.id" style="padding: 4px 8px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; text-decoration: none;">عرض</a>
-                <button (click)="editItem(item)" style="padding: 4px 8px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">تعديل</button>
-                <button (click)="deleteItem(item.id)" style="padding: 4px 8px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">حذف</button>
-              </div>
-            </li>
-          </ng-container>
-          <ng-container *ngIf="activeTab === 'types'">
-            <li *ngFor="let item of types" style="padding: 12px; background: #f8f9fa; border: 1px solid #ecf0f1; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
-              <span style="color: #2c3e50; font-weight: bold;">{{ item.nameAr }}</span>
-              <div style="display: flex; gap: 5px;">
-                <button (click)="editItem(item)" style="padding: 4px 8px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">تعديل</button>
-                <button (click)="deleteItem(item.id)" style="padding: 4px 8px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">حذف</button>
-              </div>
-            </li>
-          </ng-container>
-          <ng-container *ngIf="activeTab === 'brands'">
-            <li *ngFor="let item of brands" style="padding: 12px; background: #f8f9fa; border: 1px solid #ecf0f1; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
-              <span style="color: #2c3e50; font-weight: bold;">{{ item.name }}</span>
-              <div style="display: flex; gap: 5px;">
-                <button (click)="editItem(item)" style="padding: 4px 8px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">تعديل</button>
-                <button (click)="deleteItem(item.id)" style="padding: 4px 8px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">حذف</button>
-              </div>
-            </li>
-          </ng-container>
-          <ng-container *ngIf="activeTab === 'departments'">
-            <li *ngFor="let item of departments" style="padding: 12px; background: #f8f9fa; border: 1px solid #ecf0f1; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
-              <span style="color: #2c3e50; font-weight: bold;">{{ item.nameAr }} ({{ item.code }})</span>
-              <div style="display: flex; gap: 5px;">
-                <button (click)="editDepartment(item)" style="padding: 4px 8px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">تعديل</button>
-                <button (click)="deleteDepartment(item)" style="padding: 4px 8px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">حذف</button>
-              </div>
-            </li>
-          </ng-container>
-        </ul>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ADD / EDIT USER MODAL -->
-  <div *ngIf="isUserModalOpen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 1000;">
-    <div style="background: white; padding: 30px; border-radius: 10px; width: 500px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;">
-      <h3 style="margin-top: 0;">{{ isEditMode ? 'تعديل المستخدم' : 'إضافة مستخدم جديد' }}</h3>
-      <div style="margin-bottom: 15px;">
-        <label style="display: block; margin-bottom: 8px; font-weight: bold;">اسم المستخدم {{ isEditMode ? '' : '*' }}</label>
-        <input type="text" [(ngModel)]="newUser.username" [disabled]="isEditMode" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;" />
-      </div>
-      <div style="margin-bottom: 15px;">
-        <label style="display: block; margin-bottom: 8px; font-weight: bold;">{{ isEditMode ? 'كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)' : 'كلمة المرور *' }}</label>
-        <input type="password" [(ngModel)]="newUser.password" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;" />
-      </div>
-      <div style="margin-bottom: 15px;">
-        <label style="display: block; margin-bottom: 8px; font-weight: bold;">الاسم الكامل</label>
-        <input type="text" [(ngModel)]="newUser.fullName" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;" />
-      </div>
-      <div style="margin-bottom: 20px;">
-        <label style="display: block; margin-bottom: 8px; font-weight: bold;">الصلاحية</label>
-        <select [(ngModel)]="newUser.role" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
-          <option [ngValue]="0">مستخدم عادي</option>
-          <option [ngValue]="1">مدير</option>
-        </select>
-      </div>
-      <div *ngIf="isEditMode" style="margin-bottom: 20px;">
-        <label style="display: flex; align-items: center; gap: 10px; font-weight: bold;">
-          <input type="checkbox" [(ngModel)]="newUser.isActive" />
-          الحساب نشط
-        </label>
-      </div>
-      <div style="margin-bottom: 25px; padding: 15px; background: #f8f9fa; border-radius: 6px;">
-        <label style="display: block; margin-bottom: 10px; font-weight: bold;">الأقسام المسموح بها</label>
-        <div style="display: flex; flex-direction: column; gap: 8px;">
-          <label *ngFor="let dept of departments" style="display: flex; align-items: center; gap: 10px;">
-            <input type="checkbox" [checked]="isDeptSelected(dept.id)" (change)="onDeptChange(dept.id, $event)" />
-            {{ dept.nameAr }}
-          </label>
-        </div>
-      </div>
-      <div style="display: flex; justify-content: flex-end; gap: 10px;">
-        <button (click)="closeUserModal()" style="padding: 10px 20px; background: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">إلغاء</button>
-        <button (click)="saveUser()" style="padding: 10px 20px; background: #2ecc71; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">حفظ</button>
-      </div>
-    </div>
-  </div>
-
+<div class="tabs">
+  <button class="tab" [class.active]="activeTab === 'users'" type="button" (click)="setTab('users')">👥 المستخدمون</button>
+  <button class="tab" [class.active]="activeTab === 'departments'" type="button" (click)="setTab('departments')">🏥 الأقسام</button>
+  <button class="tab" [class.active]="activeTab === 'types'" type="button" (click)="setTab('types')">⚙️ الأنواع</button>
+  <button class="tab" [class.active]="activeTab === 'brands'" type="button" (click)="setTab('brands')">🏷️ الماركات</button>
+  <button class="tab" [class.active]="activeTab === 'import'" type="button" (click)="setTab('import')">📁 استيراد</button>
 </div>
+
+@if (activeTab === 'import') {
+  <div class="card" style="max-width:560px">
+    <h3>استيراد الأجهزة من إكسل</h3>
+    <p class="muted small">ارفع ملف الإكسل ليضيف النظام الأجهزة مع الأقسام والماركات تلقائيًا.</p>
+    <div class="field"><input class="input" type="file" (change)="onFileSelected($event)" accept=".xlsx,.xls" /></div>
+    <button class="btn btn-primary" type="button" (click)="uploadExcel()" [disabled]="!selectedFile || isUploading">{{ isUploading ? 'جاري الرفع…' : 'بدء الاستيراد' }}</button>
+    @if (uploadMessage) { <p class="hint" style="margin-top:12px">{{ uploadMessage }}</p> }
+  </div>
+}
+
+@if (activeTab === 'users') {
+  <div class="toolbar"><span class="grow"></span><button class="btn btn-primary" type="button" (click)="openUserModal()">+ مستخدم جديد</button></div>
+  <div class="card only-desktop table-wrap">
+    <table class="tbl">
+      <thead><tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>الصلاحيات</th><th>الأقسام</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+        @for (u of users; track u.id) {
+          <tr>
+            <td><strong class="ltr">{{ u.username }}</strong></td><td>{{ u.fullName }}</td>
+            <td><span class="badge badge-neutral">{{ u.role === 'Admin' ? 'مدير' : 'مستخدم' }}</span></td>
+            <td>
+              @if (u.hasOverview) { <span class="badge badge-info">نظرة شاملة</span> }
+              @if (u.isRequestsOfficer) { <span class="badge badge-warn">الطلبات</span> }
+              @if (u.isStoreKeeper) { <span class="badge badge-success">المخزن</span> }
+            </td>
+            <td class="small muted">{{ (u.departments || []).join('، ') }}</td>
+            <td><span [class]="'badge badge-' + (u.isActive ? 'success' : 'danger')">{{ u.isActive ? 'نشط' : 'معطل' }}</span></td>
+            <td class="row-actions"><button class="btn btn-ghost btn-sm" type="button" (click)="openEditUserModal(u)">تعديل</button><button class="btn btn-danger btn-sm" type="button" (click)="deleteUser(u)">حذف</button></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="only-mobile">
+    @for (u of users; track u.id) {
+      <div class="list-card" (click)="openEditUserModal(u)">
+        <div class="top"><span class="id ltr">{{ u.username }}</span><span [class]="'badge badge-' + (u.isActive ? 'success' : 'danger')">{{ u.isActive ? 'نشط' : 'معطل' }}</span></div>
+        <div>{{ u.fullName }} · {{ u.role === 'Admin' ? 'مدير' : 'مستخدم' }}</div>
+        <div class="sub">{{ (u.departments || []).join('، ') }}</div>
+      </div>
+    }
+  </div>
+}
+
+@if (activeTab === 'departments' || activeTab === 'types' || activeTab === 'brands') {
+  <div class="card" style="margin-bottom:12px">
+    <div class="toolbar" style="margin:0">
+      <input class="input grow" [(ngModel)]="newItemName" (keyup.enter)="addItem()" placeholder="اسم جديد…" />
+      <button class="btn btn-primary" type="button" (click)="addItem()">إضافة</button>
+    </div>
+  </div>
+  <div class="grid grid-2">
+    @if (activeTab === 'departments') {
+      @for (i of departments; track i.id) {
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><strong>{{ i.nameAr }}</strong> <span class="muted small ltr">{{ i.code }}</span></span>
+          <span class="actions"><button class="btn btn-ghost btn-sm" type="button" (click)="editDepartment(i)">تعديل</button><button class="btn btn-danger btn-sm" type="button" (click)="deleteDepartment(i)">حذف</button></span></div>
+      }
+    }
+    @if (activeTab === 'types') {
+      @for (i of types; track i.id) {
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>{{ i.nameAr }}</strong>
+          <span class="actions"><button class="btn btn-ghost btn-sm" type="button" (click)="editItem(i)">تعديل</button><button class="btn btn-danger btn-sm" type="button" (click)="deleteItem(i.id)">حذف</button></span></div>
+      }
+    }
+    @if (activeTab === 'brands') {
+      @for (i of brands; track i.id) {
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong class="ltr">{{ i.name }}</strong>
+          <span class="actions"><button class="btn btn-ghost btn-sm" type="button" (click)="editItem(i)">تعديل</button><button class="btn btn-danger btn-sm" type="button" (click)="deleteItem(i.id)">حذف</button></span></div>
+      }
+    }
+  </div>
+}
+
+@if (isUserModalOpen) {
+  <div class="backdrop" (click)="closeUserModal()">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ isEditMode ? 'تعديل المستخدم' : 'مستخدم جديد' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="closeUserModal()" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="form-grid">
+          <div class="field"><label class="lbl">اسم المستخدم {{ isEditMode ? '' : '*' }}</label><input class="input ltr" [(ngModel)]="newUser.username" [disabled]="isEditMode" /></div>
+          <div class="field"><label class="lbl">{{ isEditMode ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور * (8 أحرف فأكثر)' }}</label><input class="input ltr" type="password" [(ngModel)]="newUser.password" autocomplete="new-password" /></div>
+          <div class="field"><label class="lbl">الاسم الكامل</label><input class="input" [(ngModel)]="newUser.fullName" /></div>
+          <div class="field"><label class="lbl">الدور</label><select class="input" [(ngModel)]="newUser.role"><option [ngValue]="0">مستخدم</option><option [ngValue]="1">مدير</option></select></div>
+        </div>
+        @if (isEditMode) { <label class="switch"><span>الحساب نشط</span><input type="checkbox" [(ngModel)]="newUser.isActive" /></label> }
+
+        <h3 style="margin:14px 0 2px">الصلاحيات الخاصة</h3>
+        <label class="switch"><span>نظرة شاملة<small>يرى كل الأقسام والعقود</small></span><input type="checkbox" [(ngModel)]="newUser.hasOverview" /></label>
+        <label class="switch"><span>مسؤول الطلبات (الشراء الموحد)<small>ينشئ الطلبات وينقلها بين المراحل</small></span><input type="checkbox" [(ngModel)]="newUser.isRequestsOfficer" /></label>
+        <label class="switch"><span>أمين مخزن الكهنة<small>يدير المخزن ومستنداته</small></span><input type="checkbox" [(ngModel)]="newUser.isStoreKeeper" /></label>
+
+        <h3 style="margin:14px 0 6px">الأقسام المسموح بها</h3>
+        @for (dept of departments; track dept.id) {
+          <label class="switch"><span>{{ dept.nameAr }}</span><input type="checkbox" [checked]="isDeptSelected(dept.id)" (change)="onDeptChange(dept.id, $event)" /></label>
+        }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="closeUserModal()">إلغاء</button><button class="btn btn-primary" type="button" (click)="saveUser()">حفظ</button></div>
+    </div>
+  </div>
+}

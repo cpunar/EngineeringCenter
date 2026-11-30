@@ -12,52 +12,71 @@
 <div class="toolbar">
   <input class="input grow" type="search" placeholder="بحث: رقم، موديل، سيريال، ماركة…" [(ngModel)]="searchTerm" (keyup.enter)="triggerSearch()" />
   <button class="btn btn-primary" type="button" (click)="triggerSearch()">بحث</button>
-  <button class="btn btn-ghost" type="button" (click)="showFilters = !showFilters">{{ showFilters ? 'إخفاء الفلاتر' : 'فلاتر' }}</button>
+  <button class="btn btn-ghost only-facets-mobile" type="button" (click)="facetsMobile = true">فلاتر @if (activeFilterCount) { ({{ activeFilterCount }}) }</button>
 </div>
 
-@if (showFilters) {
-  <div class="card" style="margin-bottom:14px">
-    <div class="filters">
-      <select class="input" [(ngModel)]="filterDepartmentId" (change)="applyFilters()" aria-label="القسم">
-        <option [ngValue]="null">كل الأقسام</option>
-        @for (d of departments; track d.id) { <option [ngValue]="d.id">{{ d.nameAr }}</option> }
-      </select>
-      <select class="input" [(ngModel)]="filterBrandId" (change)="applyFilters()" aria-label="الماركة">
-        <option [ngValue]="null">كل الماركات</option>
-        @for (b of brands; track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
-      </select>
-      <select class="input" [(ngModel)]="filterDeviceTypeId" (change)="applyFilters()" aria-label="النوع">
-        <option [ngValue]="null">كل الأنواع</option>
-        @for (t of deviceTypes; track t.id) { <option [ngValue]="t.id">{{ t.nameAr }}</option> }
-      </select>
-      <select class="input" [(ngModel)]="filterDeviceState" (change)="applyFilters()" aria-label="الحالة">
-        <option [ngValue]="null">كل الحالات</option>
-        @for (s of stateOptions; track s.v) { <option [ngValue]="s.v">{{ s.l }}</option> }
-      </select>
-    </div>
-    <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">مسح الفلاتر</button>
+@if (selected.size > 0) {
+  <div class="selbar">
+    <span>تم تحديد {{ selected.size }} جهاز</span>
+    <button class="btn btn-primary btn-sm" type="button" (click)="openBulkSelected()">🔧 تسجيل صيانة</button>
+    @if (selected.size < totalCount) { <button class="btn btn-ghost btn-sm" type="button" (click)="selectAllResults()">تحديد كل النتائج ({{ totalCount }})</button> }
+    <button class="btn btn-ghost btn-sm" type="button" (click)="clearSelection()">إلغاء التحديد</button>
   </div>
 }
 
+<div class="layout-facets">
+  <aside class="card facets" [class.open]="facetsMobile">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3>تصفية</h3>
+      <div class="actions">
+        @if (activeFilterCount) { <button class="btn btn-ghost btn-sm" type="button" (click)="clearFilters()">مسح</button> }
+        <button class="btn btn-primary btn-sm only-facets-mobile" type="button" (click)="facetsMobile = false">عرض {{ facets?.total ?? totalCount }}</button>
+      </div>
+    </div>
+    @for (g of facetGroups; track g.key) {
+      @if (facetItems(g.src).length > 0) {
+        <div class="facet-group">
+          <button type="button" (click)="facetOpen[g.key] = !facetOpen[g.key]">
+            <span>{{ g.label }} @if (sel[g.key].length) { <span class="badge badge-info">{{ sel[g.key].length }}</span> }</span>
+            <span>{{ facetOpen[g.key] ? '▴' : '▾' }}</span>
+          </button>
+          @if (facetOpen[g.key]) {
+            @for (it of facetItems(g.src); track it.id) {
+              <label class="facet-opt">
+                <input type="checkbox" [checked]="isSel(g.key, it.id)" (change)="toggleFacet(g.key, it.id)" />
+                <span>{{ facetLabel(g.key, it) }}</span>
+                <span class="cnt">{{ it.count }}</span>
+              </label>
+            }
+          }
+        </div>
+      }
+    }
+  </aside>
+
+  <section>
 @if (devices.length === 0) {
   <div class="card empty">لا توجد أجهزة مطابقة</div>
 } @else {
-  <!-- desktop: table -->
   <div class="card only-desktop table-wrap">
     <table class="tbl">
-      <thead><tr><th>الرقم</th><th>النوع</th><th>الماركة</th><th>الموديل</th><th>القسم</th><th>الحالة</th><th></th></tr></thead>
+      <thead><tr>
+        <th><input class="row-check" type="checkbox" [checked]="allOnPageChecked" (change)="togglePage()" aria-label="تحديد الصفحة" /></th>
+        <th>الرقم</th><th>النوع</th><th>الماركة</th><th>الموديل</th><th>القسم</th><th>شركة الصيانة</th><th>الحالة</th><th></th></tr></thead>
       <tbody>
         @for (d of devices; track d.id) {
           <tr>
+            <td><input class="row-check" type="checkbox" [checked]="isChecked(d.id)" (change)="toggleCheck(d.id)" [attr.aria-label]="'تحديد ' + d.internalId" /></td>
             <td><button class="link" type="button" (click)="viewDetails(d.id)">{{ d.internalId }}</button></td>
             <td>{{ d.deviceTypeName }}</td>
             <td>{{ d.brandName }}</td>
             <td>{{ d.model }}</td>
             <td>{{ d.departmentName }}</td>
+            <td>{{ $any(d).companyName || '—' }}</td>
             <td><span [class]="'badge badge-' + stateClass(d.deviceState)">{{ stateLabel(d.deviceState) }}</span></td>
             <td class="row-actions">
               <button class="btn btn-ghost btn-sm" type="button" (click)="viewDetails(d.id)">فتح</button>
-              <button class="btn btn-danger btn-sm" type="button" (click)="deleteDevice(d.id)">حذف</button>
+              @if (isAdmin) { <button class="btn btn-danger btn-sm" type="button" (click)="deleteDevice(d.id)">حذف</button> }
             </td>
           </tr>
         }
@@ -65,18 +84,22 @@
     </table>
   </div>
 
-  <!-- phone: cards -->
   <div class="only-mobile">
     @for (d of devices; track d.id) {
       <div class="list-card" (click)="viewDetails(d.id)">
-        <div class="top"><span class="id">{{ d.internalId }}</span><span [class]="'badge badge-' + stateClass(d.deviceState)">{{ stateLabel(d.deviceState) }}</span></div>
+        <div class="top">
+          <span style="display:flex;gap:10px;align-items:center">
+            <input class="row-check" type="checkbox" [checked]="isChecked(d.id)" (click)="$event.stopPropagation()" (change)="toggleCheck(d.id)" [attr.aria-label]="'تحديد ' + d.internalId" />
+            <span class="id">{{ d.internalId }}</span>
+          </span>
+          <span [class]="'badge badge-' + stateClass(d.deviceState)">{{ stateLabel(d.deviceState) }}</span>
+        </div>
         <div><strong>{{ d.deviceTypeName }}</strong> · {{ d.brandName }} {{ d.model }}</div>
-        <div class="sub">{{ d.departmentName }}</div>
+        <div class="sub">{{ d.departmentName }}@if ($any(d).companyName) { · {{ $any(d).companyName }} }</div>
       </div>
     }
   </div>
 }
-
 @if (pageSize === 20 && totalCount > 0) {
   <div class="pager">
     <button class="btn btn-ghost" type="button" (click)="prevPage()" [disabled]="page === 1">السابق</button>
@@ -89,6 +112,9 @@
 @if (pageSize === 20 && totalCount > 20) {
   <div class="pager" style="justify-content:center"><button class="btn btn-ghost btn-sm" type="button" (click)="showAll()">عرض الكل</button></div>
 }
+
+  </section>
+</div>
 
 <!-- DETAILS SHEET -->
 @if (viewingDeviceId !== null) {
@@ -108,7 +134,7 @@
             <span class="chip"><b>القسم</b>{{ deviceDetails.departmentName }}</span>
             @if (deviceDetails.buildingName) { <span class="chip"><b>المبنى</b>{{ deviceDetails.buildingName }}</span> }
             @if (deviceDetails.roomName) { <span class="chip"><b>الغرفة</b>{{ deviceDetails.roomName }}</span> }
-            @if (deviceDetails.companyName) { <span class="chip"><b>شركة الصيانة</b>{{ deviceDetails.companyName }}</span> }
+            @if (deviceDetails.underWarranty) { <span class="badge badge-success">تحت الضمان</span> }
           </div>
 
           <div class="form-grid">
@@ -119,6 +145,16 @@
                 @for (s of stateOptions; track s.v) { <option [ngValue]="s.v">{{ s.l }}</option> }
               </select>
             </div>
+            <div class="field">
+              <label class="lbl">شركة الصيانة</label>
+              <select class="input" [(ngModel)]="deviceDetails.maintenanceCompanyId">
+                <option [ngValue]="null">-- بدون --</option>
+                @for (c of maintCompanies; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+              </select>
+              <button class="link small" type="button" (click)="addCompanyQuick(deviceDetails, 'maintenanceCompanyId')">+ شركة جديدة</button>
+            </div>
+            <div class="field"><label class="lbl">بداية الضمان</label><input class="input ltr" type="date" [(ngModel)]="deviceDetails.warrantyStart" /></div>
+            <div class="field"><label class="lbl">نهاية الضمان</label><input class="input ltr" type="date" [(ngModel)]="deviceDetails.warrantyEnd" /></div>
             <div class="field"><label class="lbl">صاحب/ة العهدة</label><input class="input" [(ngModel)]="deviceDetails.custodianName" /></div>
             <div class="field">
               <label class="lbl">رقم التواصل</label>
@@ -127,6 +163,27 @@
             </div>
           </div>
           <div class="field"><label class="lbl">ملاحظات</label><textarea class="input" [(ngModel)]="deviceDetails.notes"></textarea></div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px">
+            <h3>سجل الصيانة</h3>
+            <button class="btn btn-primary btn-sm" type="button" (click)="openBulkOne()">+ تسجيل صيانة</button>
+          </div>
+          @for (e of deviceEvents; track e.id) {
+            <div class="timeline-item">
+              <strong>{{ actionLabel(e.action) }}</strong> @if (e.partName) { · {{ e.partName }} }
+              <span class="muted small ltr"> · {{ e.date }}</span>
+              <div class="small muted">@if (e.companyName) { {{ e.companyName }} } @if (e.cost != null) { · {{ e.cost }} } @if (e.notes) { · {{ e.notes }} }</div>
+              @if (e.nextDueDate) { <div class="small">الموعد القادم: <span class="ltr">{{ e.nextDueDate }}</span></div> }
+            </div>
+          } @empty { <div class="muted small">لا توجد سجلات صيانة</div> }
+
+          @if (deviceContracts.length) {
+            <h3 style="margin:18px 0 6px">العقود</h3>
+            @for (c of deviceContracts; track c.id) {
+              <div class="doc-row"><div><strong>{{ c.number }}</strong><div class="small muted">{{ c.companyName }}</div></div>
+              <span class="small ltr">{{ c.startDate }} → {{ c.endDate }}</span></div>
+            }
+          }
 
           <h3 style="margin:18px 0 6px">المستندات</h3>
           @for (doc of deviceDocuments; track doc.id) {
@@ -237,6 +294,37 @@
       <div class="sheet-foot">
         <button class="btn btn-ghost" type="button" (click)="closeExportModal()">إلغاء</button>
         <button class="btn btn-primary" type="button" (click)="downloadExcel()">تصدير</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MAINTENANCE SHEET (one or many devices) -->
+@if (bulkOpen && bulk) {
+  <div class="backdrop" style="z-index:70" (click)="closeBulk()">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>تسجيل صيانة ({{ bulk.deviceIds.length }} جهاز)</h2><button class="btn btn-ghost btn-sm" type="button" (click)="closeBulk()" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="form-grid">
+          <div class="field"><label class="lbl">الإجراء</label>
+            <select class="input" [(ngModel)]="bulk.action">@for (a of actionOptions; track a.v) { <option [ngValue]="a.v">{{ a.l }}</option> }</select>
+          </div>
+          <div class="field"><label class="lbl">القطعة @if (bulk.action === 2) { * }</label>
+            <input class="input" list="partsList" [(ngModel)]="bulk.partName" placeholder="اختر أو اكتب اسمًا جديدًا" />
+            <datalist id="partsList">@for (p of bulkParts; track p) { <option [value]="p"></option> }</datalist>
+          </div>
+          <div class="field"><label class="lbl">التاريخ</label><input class="input ltr" type="date" [(ngModel)]="bulk.date" /></div>
+          <div class="field"><label class="lbl">الشركة المنفذة</label>
+            <select class="input" [(ngModel)]="bulk.companyId"><option [ngValue]="null">-- داخلي / غير محدد --</option>@for (c of maintCompanies; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }</select>
+          </div>
+          <div class="field"><label class="lbl">التكلفة (للجهاز)</label><input class="input ltr" type="number" min="0" [(ngModel)]="bulk.cost" /></div>
+          <div class="field"><label class="lbl">الموعد القادم</label><input class="input ltr" type="date" [(ngModel)]="bulk.nextDueDate" /></div>
+        </div>
+        <div class="field"><label class="lbl">ملاحظات</label><textarea class="input" [(ngModel)]="bulk.notes"></textarea></div>
+      </div>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" type="button" (click)="closeBulk()">إلغاء</button>
+        <button class="btn btn-primary" type="button" (click)="saveBulk()">حفظ</button>
       </div>
     </div>
   </div>

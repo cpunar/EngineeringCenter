@@ -26,6 +26,7 @@ namespace EngineeringCenter.Application.Entities
         public string? Serial { get; set; }
 
         public WarrantyStatus WarrantyStatus { get; set; } = WarrantyStatus.Unknown;
+        public DateOnly? WarrantyStart { get; set; }
         public DateOnly? WarrantyEnd { get; set; }
 
         public int? MaintenanceCompanyId { get; set; }

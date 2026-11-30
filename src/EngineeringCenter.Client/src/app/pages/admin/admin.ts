@@ -1,12 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './admin.html',
   styleUrl: './admin.css'
 })
@@ -34,7 +33,8 @@ export class AdminComponent implements OnInit {
     fullName: '', 
     role: 0, // 0 = User, 1 = Admin
     isActive: true,
-    departmentIds: [] 
+    departmentIds: [],
+    hasOverview: false, isRequestsOfficer: false, isStoreKeeper: false
   };
 
   // Excel Import State
@@ -130,7 +130,7 @@ export class AdminComponent implements OnInit {
     this.isEditMode = false;
     this.editingUserId = null;
     this.isUserModalOpen = true;
-    this.newUser = { username: '', password: '', fullName: '', role: 0, isActive: true, departmentIds: [] };
+    this.newUser = { username: '', password: '', fullName: '', role: 0, isActive: true, departmentIds: [], hasOverview: false, isRequestsOfficer: false, isStoreKeeper: false };
   }
 
   // Open the modal pre-filled, to edit an existing user
@@ -144,7 +144,8 @@ export class AdminComponent implements OnInit {
       fullName: user.fullName,
       role: user.role === 'Admin' ? 1 : 0,           // API list returns the role as text
       isActive: user.isActive,
-      departmentIds: [...(user.departmentIds || [])]
+      departmentIds: [...(user.departmentIds || [])],
+      hasOverview: !!user.hasOverview, isRequestsOfficer: !!user.isRequestsOfficer, isStoreKeeper: !!user.isStoreKeeper
     };
   }
 
@@ -185,7 +186,7 @@ export class AdminComponent implements OnInit {
       return;
     }
 
-    this.http.post('http://localhost:5202/api/users', this.newUser).subscribe({
+    this.http.post('http://localhost:5202/api/users', { ...this.newUser, role: Number(this.newUser.role) }).subscribe({
       next: () => {
         alert('تم إنشاء المستخدم بنجاح (User created successfully)');
         this.closeUserModal();
@@ -203,7 +204,8 @@ export class AdminComponent implements OnInit {
       role: Number(this.newUser.role),
       isActive: this.newUser.isActive,
       password: this.newUser.password || null,   // null/empty keeps the old password
-      departmentIds: this.newUser.departmentIds
+      departmentIds: this.newUser.departmentIds,
+      hasOverview: this.newUser.hasOverview, isRequestsOfficer: this.newUser.isRequestsOfficer, isStoreKeeper: this.newUser.isStoreKeeper
     };
 
     this.http.put(`http://localhost:5202/api/users/${this.editingUserId}`, payload).subscribe({
