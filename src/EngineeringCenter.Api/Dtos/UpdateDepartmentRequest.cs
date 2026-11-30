@@ -1,4 +1,4 @@
-using EngineeringCenter.Api.DTOs;
+using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
