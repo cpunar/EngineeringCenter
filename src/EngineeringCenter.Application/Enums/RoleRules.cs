@@ -1,3 +1,4 @@
+using System.Linq;
 namespace EngineeringCenter.Application.Enums
 {
     // Which roles may exist inside which kind of organization.
