@@ -1,29 +1,40 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { API } from '../../api';
+import { ChartComponent } from '../../shared/chart';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule],
-  templateUrl: './dashboard.html',
-  styleUrl: './dashboard.css'
+  imports: [RouterModule, ChartComponent],
+  templateUrl: './dashboard.html'
 })
 export class DashboardComponent implements OnInit {
-  stats: any = null;
+  private http = inject(HttpClient);
+  d: any = null;
+  failed = false;
 
-  constructor(private http: HttpClient) {}
-
-  get archivedPct(): number {
-    if (!this.stats || !this.stats.totalDevices) return 0;
-    return Math.round((this.stats.devicesWithDocs / this.stats.totalDevices) * 100);
-  }
+  states = ['في الخدمة', 'عطلان', 'تحت التقييم', 'خارج المستشفى - صيانة', 'خارج الخدمة'];
+  stateColors = ['#15803d', '#b91c1c', '#b45309', '#1d4ed8', '#6b7280'];
+  actions = ['صيانة وقائية', 'إصلاح', 'تبديل قطعة', 'معايرة', 'فحص'];
+  stages = ['طلب إمداد', 'قيد التقييم', 'أمر توريد', 'تم التسليم', 'ملغي'];
 
   ngOnInit() {
-    this.http.get('http://localhost:5202/api/devices/stats').subscribe({
-      next: (data) => this.stats = data,
-      error: (err) => console.error('Error fetching stats', err)
-    });
+    this.http.get<any>(`${API}/dashboard`).subscribe({ next: x => this.d = x, error: () => this.failed = true });
   }
+
+  names(a: any[]) { return (a ?? []).map(x => x.name ?? x.month); }
+  counts(a: any[]) { return (a ?? []).map(x => x.count); }
+  stateLabels() { return (this.d?.byStatus ?? []).map((x: any) => this.states[x.state]); }
+  stateCols() { return (this.d?.byStatus ?? []).map((x: any) => this.stateColors[x.state]); }
+  actionLabels() { return (this.d?.maintenance.byAction ?? []).map((x: any) => this.actions[x.action]); }
+  stageCount(i: number) { return this.d?.requests.find((x: any) => x.stage === i)?.count ?? 0; }
+  get openRequests() { return [0, 1, 2].reduce((n, i) => n + this.stageCount(i), 0); }
+
+  get buildings(): string[] { return [...new Set<string>((this.d?.matrix ?? []).map((x: any) => x.building))]; }
+  get brands(): string[] { return [...new Set<string>((this.d?.matrix ?? []).map((x: any) => x.brand))]; }
+  cell(b: string, bl: string): number { return this.d.matrix.find((x: any) => x.brand === b && x.building === bl)?.count ?? 0; }
+  get maxCell(): number { return Math.max(1, ...(this.d?.matrix ?? []).map((x: any) => x.count)); }
+  heat(n: number) { return n ? `color-mix(in srgb, var(--primary) ${Math.round(15 + 70 * n / this.maxCell)}%, transparent)` : 'transparent'; }
 }

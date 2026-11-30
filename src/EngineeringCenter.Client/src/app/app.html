@@ -17,6 +17,7 @@
         <div class="brand-mobile"><span>🏥</span><span>{{ orgName || 'مركز الهندسة الطبية' }}</span></div>
         <div class="user">
           <span class="name small muted">{{ fullName }}</span>
+          <button class="btn btn-ghost btn-sm theme-btn" type="button" (click)="theme.toggle()" [attr.aria-label]="theme.mode === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'">{{ theme.mode === 'dark' ? '☀️' : '🌙' }}</button>
           <button class="btn btn-ghost btn-sm" type="button" (click)="logout()">تسجيل الخروج</button>
         </div>
       </header>

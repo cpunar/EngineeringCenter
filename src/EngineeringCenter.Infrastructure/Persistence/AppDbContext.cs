@@ -33,6 +33,15 @@ namespace EngineeringCenter.Infrastructure.Persistence
         public DbSet<Document> Documents => Set<Document>();
         public DbSet<User> Users => Set<User>();
         public DbSet<UserDepartment> UserDepartments => Set<UserDepartment>();
+        public DbSet<CompanyContact> CompanyContacts => Set<CompanyContact>();
+        public DbSet<Contract> Contracts => Set<Contract>();
+        public DbSet<ContractDevice> ContractDevices => Set<ContractDevice>();
+        public DbSet<PartCatalog> PartCatalogs => Set<PartCatalog>();
+        public DbSet<MaintenanceEvent> MaintenanceEvents => Set<MaintenanceEvent>();
+        public DbSet<StoreItem> StoreItems => Set<StoreItem>();
+        public DbSet<StoreItemDocument> StoreItemDocuments => Set<StoreItemDocument>();
+        public DbSet<SupplyRequest> SupplyRequests => Set<SupplyRequest>();
+        public DbSet<RequestLog> RequestLogs => Set<RequestLog>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

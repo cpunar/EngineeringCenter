@@ -26,7 +26,7 @@ export class LoginComponent {
 
     this.authService.login({ username: this.username, password: this.password }).subscribe({
       next: (response) => {
-        this.authService.saveToken(response.token, response.username, response.role, response.fullName, response.organizationName);
+        this.authService.saveToken(response.token, response.username, response.role, response.fullName, response.organizationName, response.permissions);
         this.router.navigate([response.role === 'SuperAdmin' ? '/organizations' : '/dashboard']);
       },
       error: (err) => {

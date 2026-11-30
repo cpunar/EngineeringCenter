@@ -1,0 +1,92 @@
+<div class="page-head">
+  <div><h1>العقود والضمان</h1><p class="muted small">عقود الصيانة والتوريد وربطها بالأجهزة</p></div>
+  @if (isAdmin) { <button class="btn btn-primary" type="button" (click)="openNew()">+ عقد جديد</button> }
+</div>
+
+@if (expiring.contracts.length || expiring.warranties.length) {
+  <div class="two-col" style="margin-bottom:14px">
+    <div class="card">
+      <h3 style="margin-bottom:8px">عقود تنتهي خلال 90 يومًا</h3>
+      @for (c of expiring.contracts; track c.id) {
+        <div class="doc-row"><div><strong>{{ c.number }}</strong><div class="small muted">{{ c.companyName }} · {{ c.deviceCount }} جهاز</div></div><span class="badge badge-warn ltr">{{ c.endDate }}</span></div>
+      } @empty { <p class="muted small">لا شيء</p> }
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:8px">ضمانات تنتهي خلال 90 يومًا</h3>
+      @for (w of expiring.warranties; track w.id) {
+        <div class="doc-row"><div><strong class="ltr">{{ w.internalId }}</strong><div class="small muted">{{ w.name }}</div></div><span class="badge badge-warn ltr">{{ w.warrantyEnd }}</span></div>
+      } @empty { <p class="muted small">لا شيء</p> }
+    </div>
+  </div>
+}
+
+<div class="tabs">
+  <button class="tab" [class.active]="filter === 'all'" type="button" (click)="filter = 'all'">الكل</button>
+  <button class="tab" [class.active]="filter === 'active'" type="button" (click)="filter = 'active'">ساري</button>
+  <button class="tab" [class.active]="filter === 'expiring'" type="button" (click)="filter = 'expiring'">ينتهي قريبًا</button>
+  <button class="tab" [class.active]="filter === 'expired'" type="button" (click)="filter = 'expired'">منتهي</button>
+</div>
+
+@if (!loaded) { <div class="empty">جاري التحميل…</div> }
+@else if (shown.length === 0) { <div class="card empty">لا توجد عقود</div> }
+@else {
+  <div class="card only-desktop table-wrap">
+    <table class="tbl">
+      <thead><tr><th>الرقم</th><th>الشركة</th><th>النوع</th><th>من</th><th>إلى</th><th>الأجهزة</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+        @for (c of shown; track c.id) {
+          <tr>
+            <td><strong>{{ c.number }}</strong></td><td>{{ c.companyName }}</td><td>{{ c.type }}</td>
+            <td class="ltr">{{ c.startDate }}</td><td class="ltr">{{ c.endDate }}</td><td>{{ c.deviceCount }}</td>
+            <td><span [class]="'badge badge-' + statusClass(c.status)">{{ statusLabel(c.status) }}</span></td>
+            <td class="row-actions">@if (isAdmin) {
+              <button class="btn btn-ghost btn-sm" type="button" (click)="openEdit(c)">تعديل</button>
+              <button class="btn btn-danger btn-sm" type="button" (click)="remove(c)">حذف</button> }</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="only-mobile">
+    @for (c of shown; track c.id) {
+      <div class="list-card" (click)="isAdmin && openEdit(c)">
+        <div class="top"><span class="id">{{ c.number }}</span><span [class]="'badge badge-' + statusClass(c.status)">{{ statusLabel(c.status) }}</span></div>
+        <div>{{ c.companyName }} · {{ c.type }}</div>
+        <div class="sub"><span class="ltr">{{ c.startDate }} → {{ c.endDate }}</span> · {{ c.deviceCount }} جهاز</div>
+      </div>
+    }
+  </div>
+}
+
+@if (editing) {
+  <div class="backdrop" (click)="close()">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ editing.id ? 'تعديل عقد' : 'عقد جديد' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="close()" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="form-grid">
+          <div class="field"><label class="lbl">رقم العقد *</label><input class="input" [(ngModel)]="editing.number" /></div>
+          <div class="field"><label class="lbl">الشركة *</label>
+            <select class="input" [(ngModel)]="editing.companyId"><option [ngValue]="null">-- اختر --</option>@for (c of companies; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }</select></div>
+          <div class="field"><label class="lbl">النوع</label><input class="input" [(ngModel)]="editing.type" /></div>
+          <div class="field"><label class="lbl">البداية *</label><input class="input ltr" type="date" [(ngModel)]="editing.startDate" /></div>
+          <div class="field"><label class="lbl">النهاية *</label><input class="input ltr" type="date" [(ngModel)]="editing.endDate" /></div>
+        </div>
+        <div class="field"><label class="lbl">ملاحظات</label><textarea class="input" [(ngModel)]="editing.notes"></textarea></div>
+
+        <h3 style="margin:10px 0 6px">الأجهزة المشمولة ({{ chosen.length }})</h3>
+        <div class="field"><input class="input" type="search" placeholder="ابحث لإضافة جهاز…" [(ngModel)]="deviceSearch" (input)="searchDevices()" /></div>
+        @for (d of deviceResults; track d.id) {
+          <div class="doc-row"><span class="small">{{ d.internalId }} · {{ d.deviceTypeName }} {{ d.brandName }} {{ d.model }}</span><button class="btn btn-ghost btn-sm" type="button" (click)="addDevice(d)">+ إضافة</button></div>
+        }
+        @for (c of chosen; track c.id) {
+          <div class="doc-row"><span class="small">{{ c.label }}</span><button class="btn btn-danger btn-sm" type="button" (click)="removeDevice(c.id)">إزالة</button></div>
+        }
+      </div>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" type="button" (click)="close()">إلغاء</button>
+        <button class="btn btn-primary" type="button" (click)="save()">حفظ</button>
+      </div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

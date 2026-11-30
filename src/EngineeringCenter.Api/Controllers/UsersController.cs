@@ -44,6 +44,9 @@ namespace EngineeringCenter.Api.Controllers
                     u.FullName,
                     Role = u.Role.ToString(),
                     u.IsActive,
+                    u.HasOverview,
+                    u.IsRequestsOfficer,
+                    u.IsStoreKeeper,
                     DepartmentIds = u.UserDepartments.Select(ud => ud.DepartmentId).ToList(),
                     Departments = u.UserDepartments.Select(ud => ud.Department.NameAr).ToList()
                 })
@@ -63,6 +66,9 @@ namespace EngineeringCenter.Api.Controllers
                     u.FullName,
                     Role = u.Role.ToString(),
                     u.IsActive,
+                    u.HasOverview,
+                    u.IsRequestsOfficer,
+                    u.IsStoreKeeper,
                     DepartmentIds = u.UserDepartments.Select(ud => ud.DepartmentId).ToList(),
                     Departments = u.UserDepartments.Select(ud => ud.Department.NameAr).ToList()
                 })
@@ -96,7 +102,10 @@ namespace EngineeringCenter.Api.Controllers
                 Username = dto.Username,
                 FullName = dto.FullName,
                 Role = dto.Role,
-                IsActive = true
+                IsActive = true,
+                HasOverview = dto.HasOverview,
+                IsRequestsOfficer = dto.IsRequestsOfficer,
+                IsStoreKeeper = dto.IsStoreKeeper
             };
             user.PasswordHash = Hasher.HashPassword(user, dto.Password);
 
@@ -146,6 +155,9 @@ namespace EngineeringCenter.Api.Controllers
             user.FullName = dto.FullName;
             user.Role = dto.Role;
             user.IsActive = dto.IsActive;
+            user.HasOverview = dto.HasOverview;
+            user.IsRequestsOfficer = dto.IsRequestsOfficer;
+            user.IsStoreKeeper = dto.IsStoreKeeper;
 
             // Only change the password when a new one was sent
             if (!string.IsNullOrWhiteSpace(dto.Password))
@@ -218,6 +230,9 @@ namespace EngineeringCenter.Api.Controllers
         public string FullName { get; set; } = string.Empty;
         public UserRole Role { get; set; } = UserRole.User;
         public int[]? DepartmentIds { get; set; }
+        public bool HasOverview { get; set; }
+        public bool IsRequestsOfficer { get; set; }
+        public bool IsStoreKeeper { get; set; }
     }
 
     public class UpdateUserDto
@@ -227,5 +242,8 @@ namespace EngineeringCenter.Api.Controllers
         public bool IsActive { get; set; } = true;
         public string? Password { get; set; }          // leave empty to keep the current password
         public int[]? DepartmentIds { get; set; }      // leave out to keep current departments
+        public bool HasOverview { get; set; }
+        public bool IsRequestsOfficer { get; set; }
+        public bool IsStoreKeeper { get; set; }
     }
 }

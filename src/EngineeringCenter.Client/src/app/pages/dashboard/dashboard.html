@@ -1,29 +1,48 @@
-<div class="page-head">
-  <div>
-    <h1>الرئيسية</h1>
-    <p class="muted small">نظرة عامة على الأجهزة وحالة الأرشفة</p>
-  </div>
-  <a class="btn btn-primary" routerLink="/devices">عرض الأجهزة</a>
-</div>
+<div class="page-head"><div><h1>لوحة المعلومات</h1><p class="muted small">نظرة عامة على الأجهزة والصيانة والطلبات</p></div></div>
 
-@if (!stats) {
-  <div class="empty">جاري تحميل الإحصائيات…</div>
-} @else {
+@if (failed) { <div class="card empty">تعذر تحميل البيانات</div> }
+@else if (!d) { <div class="empty">جاري التحميل…</div> }
+@else {
   <div class="grid grid-kpi" style="margin-bottom:14px">
-    <div class="card kpi"><span class="num">{{ stats.totalDevices }}</span><span class="lbl">إجمالي الأجهزة</span></div>
-    <div class="card kpi success"><span class="num">{{ stats.inService }}</span><span class="lbl">في الخدمة</span></div>
-    <div class="card kpi danger"><span class="num">{{ stats.faulty }}</span><span class="lbl">عطلان</span></div>
-    <div class="card kpi warn"><span class="num">{{ stats.underAssessment }}</span><span class="lbl">تحت التقييم</span></div>
-    <div class="card kpi info"><span class="num">{{ stats.outForMaintenance }}</span><span class="lbl">خارج المستشفى (صيانة)</span></div>
+    <a class="card kpi" routerLink="/devices" style="text-decoration:none;color:inherit"><span class="num">{{ d.devices.total }}</span><span class="lbl">أجهزة قيد التشغيل</span></a>
+    <div class="card kpi success"><span class="num">{{ d.devices.underWarranty }}</span><span class="lbl">تحت الضمان</span></div>
+    <div class="card kpi warn"><span class="num">{{ d.devices.warrantyExpiring }}</span><span class="lbl">ضمان ينتهي خلال 90 يومًا</span></div>
+    <div class="card kpi danger"><span class="num">{{ d.maintenance.overdue }}</span><span class="lbl">صيانة متأخرة</span></div>
+    <div class="card kpi info"><span class="num">{{ d.maintenance.upcoming30 }}</span><span class="lbl">صيانة خلال 30 يومًا</span></div>
+    <a class="card kpi" routerLink="/requests" style="text-decoration:none;color:inherit"><span class="num">{{ openRequests }}</span><span class="lbl">طلبات مفتوحة</span></a>
+    @if (d.contracts) {
+      <a class="card kpi" routerLink="/contracts" style="text-decoration:none;color:inherit"><span class="num">{{ d.contracts.active }}</span><span class="lbl">عقود سارية ({{ d.contracts.expiring }} تنتهي قريبًا)</span></a>
+    }
+    @if (d.storeCount != null) { <a class="card kpi" routerLink="/store" style="text-decoration:none;color:inherit"><span class="num">{{ d.storeCount }}</span><span class="lbl">أصناف في المخزن</span></a> }
   </div>
 
-  <div class="card">
-    <h3>حالة الأرشفة</h3>
-    <div class="progress" role="progressbar" [attr.aria-valuenow]="archivedPct" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="archivedPct"></span></div>
-    <div class="small muted">{{ archivedPct }}% من الأجهزة لديها مستندات</div>
-    <div class="grid grid-2" style="margin-top:14px">
-      <div class="kpi success"><span class="num">{{ stats.devicesWithDocs }}</span><span class="lbl">أجهزة مؤرشفة</span></div>
-      <div class="kpi danger"><span class="num">{{ stats.devicesMissingDocs }}</span><span class="lbl">أجهزة ناقصة المستندات</span></div>
-    </div>
+  <div class="two-col">
+    <div class="card"><h3>حسب الحالة</h3><app-chart type="doughnut" [labels]="stateLabels()" [data]="counts(d.byStatus)" [colors]="stateCols()" /></div>
+    <div class="card"><h3>حسب الماركة</h3><app-chart type="bar" [horizontal]="true" [labels]="names(d.byBrand)" [data]="counts(d.byBrand)" /></div>
+    <div class="card"><h3>حسب نوع الجهاز</h3><app-chart type="bar" [horizontal]="true" [labels]="names(d.byType)" [data]="counts(d.byType)" /></div>
+    <div class="card"><h3>حسب القسم</h3><app-chart type="bar" [horizontal]="true" [labels]="names(d.byDepartment)" [data]="counts(d.byDepartment)" /></div>
+    <div class="card"><h3>حسب شركة الصيانة</h3><app-chart type="bar" [horizontal]="true" [labels]="names(d.byCompany)" [data]="counts(d.byCompany)" /></div>
+  </div>
+
+  @if (brands.length && buildings.length) {
+    <div class="card" style="margin-top:14px"><h3 style="margin-bottom:8px">الماركة × المبنى</h3>
+      <div class="table-wrap"><table class="heat">
+        <thead><tr><th>الماركة</th>@for (b of buildings; track b) { <th>{{ b }}</th> }</tr></thead>
+        <tbody>@for (br of brands; track br) { <tr><th class="ltr">{{ br }}</th>@for (b of buildings; track b) { <td [style.background]="heat(cell(br, b))">{{ cell(br, b) || '' }}</td> }</tr> }</tbody>
+      </table></div></div>
+  }
+
+  <h2 style="margin:22px 0 10px">الصيانة</h2>
+  <div class="grid grid-kpi" style="margin-bottom:14px">
+    <div class="card kpi"><span class="num">{{ d.maintenance.totalEvents }}</span><span class="lbl">إجمالي السجلات</span></div>
+    <div class="card kpi"><span class="num">{{ d.maintenance.totalCost }}</span><span class="lbl">إجمالي التكلفة</span></div>
+    <div class="card kpi"><span class="num">{{ d.maintenance.meanDaysBetween ?? '—' }}</span><span class="lbl">متوسط الأيام بين الصيانات</span></div>
+    <div class="card kpi"><span class="num">{{ d.maintenance.perDevice }}</span><span class="lbl">سجلات لكل جهاز</span></div>
+  </div>
+  <div class="two-col">
+    <div class="card"><h3>آخر 12 شهرًا</h3><app-chart type="line" [labels]="names(d.maintenance.timeline)" [data]="counts(d.maintenance.timeline)" /></div>
+    <div class="card"><h3>حسب الإجراء</h3><app-chart type="doughnut" [labels]="actionLabels()" [data]="counts(d.maintenance.byAction)" /></div>
+    <div class="card"><h3>الأكثر صيانة</h3><app-chart type="bar" [horizontal]="true" [labels]="names(d.maintenance.topDevices)" [data]="counts(d.maintenance.topDevices)" /></div>
+    <div class="card"><h3>حسب الشركة المنفذة</h3><app-chart type="bar" [horizontal]="true" [labels]="names(d.maintenance.byCompany)" [data]="counts(d.maintenance.byCompany)" /></div>
   </div>
 }

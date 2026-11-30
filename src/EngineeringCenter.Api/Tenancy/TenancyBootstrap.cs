@@ -40,6 +40,51 @@ namespace EngineeringCenter.Api.Tenancy
                 .Where(x => x.OrganizationId == null && x.Role != UserRole.SuperAdmin)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.OrganizationId, id));
 
+            // ---- data upgrades for the company / brand / contract model (safe to repeat) ----
+            // Old companies had no type: treat them as maintenance companies.
+            await db.Companies.IgnoreQueryFilters()
+                .Where(c => !c.IsManufacturer && !c.IsMaintenance)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsMaintenance, true));
+
+            // Link brands to the company with the same name, and mark that company as a manufacturer.
+            var unlinkedBrands = await db.Brands.IgnoreQueryFilters().Where(b => b.CompanyId == null).ToListAsync();
+            if (unlinkedBrands.Count > 0)
+            {
+                var companies = await db.Companies.IgnoreQueryFilters().ToListAsync();
+                foreach (var brand in unlinkedBrands)
+                {
+                    var match = companies.FirstOrDefault(c => c.OrganizationId == brand.OrganizationId &&
+                        string.Equals(c.Name?.Trim(), brand.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+                    if (match != null) { brand.CompanyId = match.Id; match.IsManufacturer = true; }
+                }
+                await db.SaveChangesAsync();
+            }
+
+            // Turn the contract dates stored on devices into real contract records.
+            var pending = await db.Devices.IgnoreQueryFilters()
+                .Where(d => d.HasMaintenanceContract && d.ContractStart != null && d.ContractEnd != null
+                            && d.MaintenanceCompanyId != null
+                            && !db.ContractDevices.IgnoreQueryFilters().Any(cd => cd.DeviceId == d.Id))
+                .Select(d => new { d.Id, d.OrganizationId, CompanyId = d.MaintenanceCompanyId!.Value, Start = d.ContractStart!.Value, End = d.ContractEnd!.Value })
+                .ToListAsync();
+            foreach (var grp in pending.GroupBy(p => new { p.OrganizationId, p.CompanyId, p.Start, p.End }))
+            {
+                var contract = new Contract
+                {
+                    OrganizationId = grp.Key.OrganizationId,
+                    Number = "غير محدد",
+                    CompanyId = grp.Key.CompanyId,
+                    Type = "صيانة",
+                    StartDate = grp.Key.Start,
+                    EndDate = grp.Key.End,
+                    Notes = "أُنشئ تلقائيًا من بيانات الأجهزة، يرجى تحديث الرقم"
+                };
+                foreach (var p in grp)
+                    contract.Devices.Add(new ContractDevice { OrganizationId = grp.Key.OrganizationId, DeviceId = p.Id });
+                db.Contracts.Add(contract);
+            }
+            if (pending.Count > 0) await db.SaveChangesAsync();
+
             // Platform owner account, taken from user-secrets (SuperAdmin:Username / SuperAdmin:Password).
             var username = config["SuperAdmin:Username"];
             var password = config["SuperAdmin:Password"];

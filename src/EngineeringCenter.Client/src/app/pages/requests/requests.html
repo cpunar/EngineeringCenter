@@ -1,0 +1,91 @@
+<div class="page-head">
+  <div><h1>طلبات الأقسام</h1><p class="muted small">{{ canManage ? 'إدارة الطلبات عبر الشراء الموحد' : 'متابعة حالة طلبات قسمك (عرض فقط)' }}</p></div>
+  @if (canManage) { <button class="btn btn-primary" type="button" (click)="openNew()">+ طلب جديد</button> }
+</div>
+
+<div class="tabs">
+  @for (t of tabs; track t.v) {
+    <button class="tab" [class.active]="stage === t.v" type="button" (click)="setStage(t.v)">{{ t.l }}<span class="n">{{ counts[t.v] || 0 }}</span></button>
+  }
+</div>
+<div class="toolbar"><input class="input grow" type="search" placeholder="بحث برقم الطلب أو أمر التوريد أو الصنف…" [(ngModel)]="search" (keyup.enter)="load()" /><button class="btn btn-ghost" type="button" (click)="load()">بحث</button></div>
+
+@if (!loaded) { <div class="empty">جاري التحميل…</div> }
+@else if (items.length === 0) { <div class="card empty">لا توجد طلبات في هذه المرحلة</div> }
+@else {
+  @for (r of items; track r.id) {
+    <div class="card" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div><strong>{{ r.itemName }}</strong> <span class="muted small">× {{ r.quantity }} · {{ kindLabel(r.kind) }}</span>
+          <div class="small muted">{{ r.departmentName }} · طلب رقم <span class="ltr">{{ r.requestNumber }}</span>@if (r.supplyOrderNumber) { · أمر توريد <span class="ltr">{{ r.supplyOrderNumber }}</span> }</div></div>
+        <span class="small muted ltr">{{ (r.createdAt + '').slice(0, 10) }}</span>
+      </div>
+      @if (r.notes) { <p class="small" style="margin:6px 0 0">{{ r.notes }}</p> }
+      @if (r.stage === 4) {
+        <p class="error" style="margin:6px 0 0">سبب الإلغاء: {{ r.cancelReason }}</p>
+        @if (r.redoneByNumber) { <p class="small muted" style="margin:0">أُعيد برقم <span class="ltr">{{ r.redoneByNumber }}</span></p> }
+      }
+      @if (r.redoOfNumber) { <p class="small muted" style="margin:6px 0 0">إعادة للطلب الملغي <span class="ltr">{{ r.redoOfNumber }}</span></p> }
+      <div class="actions" style="margin-top:10px">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="openLog(r)">السجل</button>
+        @if (canManage) {
+          @if (r.stage === 0) { <button class="btn btn-primary btn-sm" type="button" (click)="startMove(r, 1)">إلى التقييم</button> <button class="btn btn-danger btn-sm" type="button" (click)="startMove(r, 4)">إلغاء</button> }
+          @if (r.stage === 1) { <button class="btn btn-primary btn-sm" type="button" (click)="startMove(r, 2)">اعتماد (أمر توريد)</button> <button class="btn btn-danger btn-sm" type="button" (click)="startMove(r, 4)">إلغاء</button> }
+          @if (r.stage === 2) { <button class="btn btn-primary btn-sm" type="button" (click)="startMove(r, 3)">تم التسليم</button> }
+          @if (r.stage === 3) { <button class="btn btn-danger btn-sm" type="button" (click)="archive(r)">حذف</button> }
+          @if (r.stage === 4 && !r.redoneByNumber) { <button class="btn btn-ghost btn-sm" type="button" (click)="openNew(r)">إعادة الطلب</button> }
+        }
+      </div>
+    </div>
+  }
+}
+
+@if (form) {
+  <div class="backdrop" (click)="form = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ form.redoOfId ? 'إعادة طلب' : 'طلب جديد' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="form = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        @if (form.redoOfNumber) { <p class="hint">إعادة للطلب الملغي {{ form.redoOfNumber }}</p> }
+        <div class="form-grid">
+          <div class="field"><label class="lbl">القسم *</label><select class="input" [(ngModel)]="form.departmentId"><option [ngValue]="null">-- اختر --</option>@for (d of departments; track d.id) { <option [ngValue]="d.id">{{ d.nameAr }}</option> }</select></div>
+          <div class="field"><label class="lbl">رقم الطلب (الرسمي) *</label><input class="input ltr" [(ngModel)]="form.requestNumber" /></div>
+          <div class="field"><label class="lbl">النوع</label><select class="input" [(ngModel)]="form.kind">@for (k of kinds; track k.v) { <option [ngValue]="k.v">{{ k.l }}</option> }</select></div>
+          <div class="field"><label class="lbl">الكمية</label><input class="input ltr" type="number" min="1" [(ngModel)]="form.quantity" /></div>
+        </div>
+        <div class="field"><label class="lbl">الصنف *</label><input class="input" [(ngModel)]="form.itemName" /></div>
+        <div class="field"><label class="lbl">ملاحظات</label><textarea class="input" [(ngModel)]="form.notes"></textarea></div>
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="form = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="saveNew()">حفظ</button></div>
+    </div>
+  </div>
+}
+
+@if (moving) {
+  <div class="backdrop" (click)="moving = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ stageLabel(moving.to) }}</h2></div>
+      <div class="sheet-body">
+        @if (moving.to === 2) { <div class="field"><label class="lbl">رقم أمر التوريد *</label><input class="input ltr" [(ngModel)]="moving.orderNo" /></div> }
+        @if (moving.to === 4) { <div class="field"><label class="lbl">سبب الإلغاء *</label><textarea class="input" [(ngModel)]="moving.reason"></textarea></div> }
+        @if (moving.to === 1 || moving.to === 3) { <p>تأكيد نقل الطلب إلى «{{ stageLabel(moving.to) }}»؟</p> }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="moving = null">إلغاء</button>
+        <button class="btn btn-primary" type="button" (click)="confirmMove()" [disabled]="(moving.to === 2 && !moving.orderNo.trim()) || (moving.to === 4 && !moving.reason.trim())">تأكيد</button></div>
+    </div>
+  </div>
+}
+
+@if (logFor) {
+  <div class="backdrop" (click)="logFor = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>سجل الطلب {{ logFor.requestNumber }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="logFor = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        @for (l of logs; track $index) {
+          <div class="timeline-item"><strong>{{ stageLabel(l.toStage) }}</strong> <span class="small muted ltr">{{ (l.at + '').slice(0, 16).replace('T', ' ') }}</span>
+            <div class="small muted">{{ l.byUsername }} @if (l.note) { · {{ l.note }} }</div></div>
+        }
+      </div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }
