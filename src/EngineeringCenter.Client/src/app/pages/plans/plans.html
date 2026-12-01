@@ -1,0 +1,65 @@
+<div class="page-head">
+  <div><h1>الصيانة الدورية</h1><p class="muted small">زيارات متكررة (كل 3 أشهر مثلًا) مع تذكير قبل الموعد وتنبيه عند التأخر</p></div>
+  @if (canEdit) { <button class="btn btn-primary" type="button" (click)="newPlan()">+ خطة جديدة</button> }
+</div>
+
+<div class="tabs">
+  <button class="tab" [class.active]="filter === ''" type="button" (click)="filter = ''; load()">الكل</button>
+  <button class="tab" [class.active]="filter === 'soon'" type="button" (click)="filter = 'soon'; load()">قريبة</button>
+  <button class="tab" [class.active]="filter === 'late'" type="button" (click)="filter = 'late'; load()">متأخرة @if (filter === '' && lateCount > 0) { <span class="badge badge-danger">{{ lateCount }}</span> }</button>
+</div>
+
+@if (!loaded) { <div class="empty">جاري التحميل…</div> }
+@else if (plans.length === 0) { <div class="card empty">لا توجد خطط</div> }
+@else {
+  <div class="grid grid-2">
+    @for (p of plans; track p.id) {
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px">
+          <div><h3>{{ p.deviceDescription }}</h3><p class="small muted">{{ p.clientName }}@if (p.deviceSerial) { · {{ p.deviceSerial }} }@if (p.deviceLocation) { · {{ p.deviceLocation }} }</p></div>
+          <div style="text-align:end">
+            @if (!p.isActive) { <span class="badge badge-neutral">موقوفة</span> }
+            @else if (p.isLate) { <span class="badge badge-danger">متأخرة</span> }
+            @else if (p.isDueSoon) { <span class="badge badge-warning">قريبة</span> }
+          </div>
+        </div>
+        <p class="small">كل {{ p.intervalMonths }} أشهر · الموعد القادم: <strong>{{ p.nextDueDate | date:'mediumDate' }}</strong>@if (p.lastDoneDate) { · آخر زيارة {{ p.lastDoneDate | date:'mediumDate' }} }</p>
+        @if (p.openVisit) { <p class="small">الزيارة المفتوحة: <a routerLink="/tickets">{{ p.openVisit.number }}</a> ({{ statusText[p.openVisit.status] }})</p> }
+        <div class="actions" style="margin-top:8px">
+          @if (canVisit && p.isActive && !p.openVisit) { <button class="btn btn-primary btn-sm" type="button" (click)="openVisit(p)">فتح زيارة</button> }
+          @if (canEdit) { <button class="btn btn-ghost btn-sm" type="button" (click)="edit(p)">تعديل</button> }
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@if (editing) {
+  <div class="backdrop" (click)="editing = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ editing.id ? 'تعديل خطة' : 'خطة صيانة دورية' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="editing = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><label class="lbl">العميل *</label>
+          <select class="input" [(ngModel)]="editing.vendorClientId" [disabled]="!!editing.id"><option [ngValue]="null">-- اختر --</option>@for (c of clients; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }</select></div>
+        @if (!editing.id && pickedClient?.kind === 0) {
+          <div class="field"><label class="lbl">رقم الجهاز لدى المستشفى (من العقد)</label><input class="input" dir="ltr" [(ngModel)]="editing.deviceInternalId" placeholder="MEQ-0001" />
+            <p class="hint">يملأ بيانات الجهاز تلقائيًا. اتركه فارغًا لكتابة الجهاز بنفسك.</p></div>
+        }
+        @if (!editing.linked) {
+          <div class="field"><label class="lbl">الجهاز</label><input class="input" [(ngModel)]="editing.deviceDescription" placeholder="اسم الجهاز وموديله" /></div>
+          <div class="field"><label class="lbl">الرقم المسلسل</label><input class="input" [(ngModel)]="editing.deviceSerial" /></div>
+          <div class="field"><label class="lbl">الموقع</label><input class="input" [(ngModel)]="editing.deviceLocation" /></div>
+        } @else { <p class="small">{{ editing.deviceDescription }} (جهاز مرتبط بالمستشفى)</p> }
+        <div class="grid grid-2">
+          <div class="field"><label class="lbl">كل كم شهرًا *</label><input class="input" type="number" min="1" max="24" [(ngModel)]="editing.intervalMonths" /></div>
+          <div class="field"><label class="lbl">الموعد القادم *</label><input class="input" type="date" [(ngModel)]="editing.nextDueDate" /></div>
+        </div>
+        <div class="field"><label class="lbl">التذكير قبل الموعد (أيام)</label><input class="input" type="number" min="0" max="90" [(ngModel)]="editing.reminderLeadDays" /></div>
+        <div class="field"><label class="lbl">ملاحظات</label><input class="input" [(ngModel)]="editing.notes" /></div>
+        @if (editing.id) { <label class="switch"><span>فعّالة</span><input type="checkbox" [(ngModel)]="editing.isActive" /></label> }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="editing = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="save()" [disabled]="!editing.vendorClientId">حفظ</button></div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

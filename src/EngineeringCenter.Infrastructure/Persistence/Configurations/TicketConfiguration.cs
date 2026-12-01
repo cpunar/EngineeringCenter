@@ -28,5 +28,6 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         b.HasIndex(x => new { x.OrganizationId, x.Number }).IsUnique();
         b.HasIndex(x => new { x.OrganizationId, x.Status });
         b.HasIndex(x => x.HospitalOrganizationId);
+        b.HasIndex(x => x.MaintenancePlanId);
     }
 }

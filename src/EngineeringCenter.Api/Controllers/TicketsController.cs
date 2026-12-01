@@ -47,7 +47,7 @@ public class TicketsController : ControllerBase
     {
         t.Id, t.Number, Status = (int)t.Status, Coverage = (int)t.Coverage, t.Title, ClientName = t.VendorClient.Name, t.AssignedToUsername, t.DueAt,
         IsOverdue = TicketService.IsOverdue(t, now), t.IsWaitingForClient, t.DelayNote, t.DeviceDescription, t.DeviceSerial, t.DeviceLocation, t.CreatedAt, t.ActivatedAt, t.LetterDeadline,
-        t.RequestedByHospital, t.NeedsFirstConfirmation, Rule = (int)t.RuleUsed
+        t.RequestedByHospital, IsPeriodic = t.MaintenancePlanId != null, t.NeedsFirstConfirmation, Rule = (int)t.RuleUsed
     };
 
     [HttpGet]

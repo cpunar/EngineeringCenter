@@ -16,6 +16,7 @@ public class NewTicket
     public string? DeviceSerial { get; set; }
     public string? DeviceLocation { get; set; }
     public bool RequestedByHospital { get; set; }
+    public int? MaintenancePlanId { get; set; }         // a periodic visit: contracted, so it needs no activation step
 }
 
 // All ticket rules live here. Methods only STAGE changes (ticket, history, audit, notifications,
@@ -94,7 +95,7 @@ public class TicketService
         {
             OrganizationId = vendorOrg, VendorClient = client, VendorClientId = client.Id, JobTypeId = job?.Id,
             TimeLimitMinutes = job?.TimeLimitMinutes ?? 480, Title = input.Title.Trim(), Description = input.Description?.Trim(),
-            RequestedByUsername = actor ?? "", RequestedByHospital = input.RequestedByHospital, CreatedAt = now,
+            RequestedByUsername = actor ?? "", RequestedByHospital = input.RequestedByHospital, CreatedAt = now, MaintenancePlanId = input.MaintenancePlanId,
             RuleUsed = client.ActivationRule, NeedsFirstConfirmation = !client.FirstTicketConfirmed,
             DeviceDescription = input.DeviceDescription, DeviceSerial = input.DeviceSerial, DeviceLocation = input.DeviceLocation
         };
@@ -128,8 +129,9 @@ public class TicketService
         t.Seq = max + 1; t.Number = $"T-{t.Seq:000000}";
         _db.Tickets.Add(t);
 
-        // activation: the first ticket of a client needs one confirmation, then the client's rule applies
-        if (t.NeedsFirstConfirmation) await ToAwaitingApprovalAsync(t, actor, "first ticket of this client");
+        // activation: a periodic visit starts at once; otherwise the first ticket of a client needs one confirmation, then the client's rule applies
+        if (input.MaintenancePlanId != null) { t.NeedsFirstConfirmation = false; await ActivateAsync(t, actor, "periodic visit"); }
+        else if (t.NeedsFirstConfirmation) await ToAwaitingApprovalAsync(t, actor, "first ticket of this client");
         else if (client.ActivationRule == ActivationRule.Automatic) await ActivateAsync(t, actor, "automatic");
         else if (client.ActivationRule == ActivationRule.LetterRequired) await AwaitLetterAsync(t, actor);
         else await ToAwaitingApprovalAsync(t, actor, "manager approval rule");
@@ -261,10 +263,22 @@ public class TicketService
         Log(t, by, "status", from, to, note);
         AuditFor(t.OrganizationId!.Value, by, "ticket.status", t, $"{from} -> {to}");
         await SyncClockAsync(t);
+        if (to == TicketStatus.Closed && t.MaintenancePlanId != null) await AdvancePlanAsync(t);
         await ApplyDeviceStateAsync(t, by);
         await NotifyHospitalAsync(t, $"تحديث على طلبكم {t.Number}", StatusText(to) + (string.IsNullOrWhiteSpace(t.DelayNote) ? "" : $" — {t.DelayNote}"));
         if (to == TicketStatus.Installed) await NotifyVendorAsync(t, $"تذكرة جاهزة للإغلاق {t.Number}", t.Title, UserRole.VendorManagement, UserRole.TeamLead);
         return null;
+    }
+
+    // A finished periodic visit moves the plan to its next due date.
+    private async Task AdvancePlanAsync(Ticket t)
+    {
+        var plan = await _db.MaintenancePlans.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Id == t.MaintenancePlanId && p.OrganizationId == t.OrganizationId);
+        if (plan == null) return;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        plan.NextDueDate = PlanSchedule.NextDue(plan.NextDueDate, today, plan.IntervalMonths);
+        plan.LastDoneDate = today;
+        AuditFor(t.OrganizationId!.Value, t.AssignedToUsername, "plan.advance", t, $"plan={plan.Id}; next={plan.NextDueDate:yyyy-MM-dd}");
     }
 
     public static string StatusText(TicketStatus s) => s switch
@@ -331,7 +345,7 @@ public class TicketService
     // Ticket status drives the state of the hospital's device (only for a linked device).
     private async Task ApplyDeviceStateAsync(Ticket t, string? by)
     {
-        if (t.HospitalDeviceId == null || t.HospitalOrganizationId == null) return;
+        if (t.HospitalDeviceId == null || t.HospitalOrganizationId == null || t.MaintenancePlanId != null) return;   // a routine visit does not make the device faulty
         DeviceState? target = t.Status switch
         {
             TicketStatus.Requested or TicketStatus.Assigned => DeviceState.Faulty,

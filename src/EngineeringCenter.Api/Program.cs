@@ -14,6 +14,8 @@ builder.Services.AddScoped<ITenantProvider, HttpTenantProvider>();
 builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.TechnicianAssignmentService>();
 builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.InventoryService>();
 builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.TicketService>();
+builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.PeriodicMaintenanceService>();
+builder.Services.AddHostedService<EngineeringCenter.Api.PeriodicMaintenanceWorker>();
 
 // 1. Add database connection
 builder.Services.AddDbContext<AppDbContext>(options =>
