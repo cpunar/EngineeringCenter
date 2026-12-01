@@ -69,6 +69,7 @@ namespace EngineeringCenter.Api.Controllers
 
             // Block users of disabled or expired organizations (the platform owner has none).
             string? orgName = null;
+            string? orgType = null;
             if (user.OrganizationId != null)
             {
                 var org = await _context.Organizations.FirstOrDefaultAsync(o => o.Id == user.OrganizationId);
@@ -77,6 +78,7 @@ namespace EngineeringCenter.Api.Controllers
                 if (org.SubscriptionEnd != null && org.SubscriptionEnd < DateTime.UtcNow)
                     return StatusCode(403, new { Message = "The subscription has expired." });
                 orgName = org.Name;
+                orgType = org.Type.ToString();
             }
             else if (user.Role != Application.Enums.UserRole.SuperAdmin)
             {
@@ -98,7 +100,8 @@ namespace EngineeringCenter.Api.Controllers
                 Role = user.Role.ToString(),
                 Permissions = perms,
                 OrganizationId = user.OrganizationId,
-                OrganizationName = orgName
+                OrganizationName = orgName,
+                OrganizationType = orgType
             });
         }
 

@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { session, roleLabel, HOSPITAL_ROLE_OPTIONS, VENDOR_ROLE_OPTIONS, ROLE_VALUES } from '../../services/session';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -12,6 +13,9 @@ import { FormsModule } from '@angular/forms';
 
 export class AdminComponent implements OnInit {
   activeTab = 'users'; // Default tab
+  roleOptions = session.orgType === 'Vendor' ? VENDOR_ROLE_OPTIONS : HOSPITAL_ROLE_OPTIONS;
+  roleLabel = roleLabel;
+  get isVendor() { return session.orgType === 'Vendor'; }
   
   // Lists
   users: any[] = [];
@@ -31,7 +35,7 @@ export class AdminComponent implements OnInit {
     username: '', 
     password: '', 
     fullName: '', 
-    role: 0, // 0 = User, 1 = Admin
+    role: 0, // stored role number
     isActive: true,
     departmentIds: [],
     hasOverview: false, isRequestsOfficer: false, isStoreKeeper: false
@@ -130,7 +134,7 @@ export class AdminComponent implements OnInit {
     this.isEditMode = false;
     this.editingUserId = null;
     this.isUserModalOpen = true;
-    this.newUser = { username: '', password: '', fullName: '', role: 0, isActive: true, departmentIds: [], hasOverview: false, isRequestsOfficer: false, isStoreKeeper: false };
+    this.newUser = { username: '', password: '', fullName: '', role: this.roleOptions[0].value, isActive: true, departmentIds: [], hasOverview: false, isRequestsOfficer: false, isStoreKeeper: false };
   }
 
   // Open the modal pre-filled, to edit an existing user
@@ -142,7 +146,7 @@ export class AdminComponent implements OnInit {
       username: user.username,                       // shown but not editable
       password: '',                                  // empty = keep current password
       fullName: user.fullName,
-      role: user.role === 'Admin' ? 1 : 0,           // API list returns the role as text
+      role: ROLE_VALUES[user.role] ?? 0,             // API list returns the role as text
       isActive: user.isActive,
       departmentIds: [...(user.departmentIds || [])],
       hasOverview: !!user.hasOverview, isRequestsOfficer: !!user.isRequestsOfficer, isStoreKeeper: !!user.isStoreKeeper

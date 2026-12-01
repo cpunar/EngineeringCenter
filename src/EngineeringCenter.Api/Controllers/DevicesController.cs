@@ -35,6 +35,10 @@ namespace EngineeringCenter.Api.Controllers
         // HELPER: Restricts data based on the logged-in user's department
         private async Task<IQueryable<Device>> ApplyDepartmentFilter(IQueryable<Device> query)
         {
+            // A department technician sees only the devices assigned to them.
+            if (AccessRules.IsTechnician(User))
+                return AccessRules.AssignedTo(_context, query, User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value);
+
             var allowedDeptIds = await GetAllowedDepartmentIdsAsync();
 
             if (allowedDeptIds == null) return query;
@@ -193,9 +197,13 @@ namespace EngineeringCenter.Api.Controllers
                 .Select(x => x.NameAr)
                 .FirstOrDefaultAsync();
 
+            var isTechnician = AccessRules.IsTechnician(User);
+            var me = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
             var documents = await _context.Documents
                 .Include(doc => doc.DocumentType)
                 .Where(doc => doc.DeviceId == id)
+                .Where(doc => !isTechnician || (doc.UploadedBy != null && doc.UploadedBy.Username == me))
                 .Select(doc => new
                 {
                     doc.Id,
@@ -224,7 +232,7 @@ namespace EngineeringCenter.Api.Controllers
                 .ToListAsync();
 
             var contracts = await _context.ContractDevices
-                .Where(cd => cd.DeviceId == id)
+                .Where(cd => cd.DeviceId == id && !isTechnician)
                 .Select(cd => new
                 {
                     cd.Contract.Id,
@@ -276,6 +284,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         // The department can't be changed here. Maintenance company, warranty and state can.
+        [Authorize(Roles = "Admin,Engineer")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateDevice(int id, [FromBody] UpdateDeviceRequest dto)
         {
@@ -344,6 +353,7 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Device moved successfully.", device.DepartmentId });
         }
 
+        [Authorize(Roles = "Admin,Engineer")]
         [HttpPost]
         public async Task<IActionResult> CreateDevice([FromBody] CreateDeviceRequest dto)
         {
@@ -430,6 +440,7 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Device added successfully", InternalId = newInternalId, DepartmentId = deptId });
         }
 
+        [Authorize(Roles = "Admin,Engineer")]
         [HttpGet("stats")]
         public async Task<IActionResult> GetDashboardStats()
         {
@@ -464,6 +475,7 @@ namespace EngineeringCenter.Api.Controllers
             });
         }
 
+        [Authorize(Roles = "Admin,Engineer")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteDevice(int id)
         {
@@ -482,6 +494,7 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Device deleted successfully." });
         }
 
+        [Authorize(Roles = "Admin,Engineer")]
         [HttpPost("export")]
         public async Task<IActionResult> ExportDevices([FromBody] ExportDevicesRequest request)
         {

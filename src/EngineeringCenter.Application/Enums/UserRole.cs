@@ -1,22 +1,21 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace EngineeringCenter.Application.Enums
 {
+    // The numbers are stored in the database, so never reorder or reuse them.
     public enum UserRole
     {
-        User =0,
-        Admin =1,
+        // Hospital
+        Engineer = 0,               // was "User" (same stored value 0)
+        Admin = 1,
+        DepartmentTechnician = 3,   // الفني المسؤول عن القسم
+
+        // Platform owner (never inside an organization)
         SuperAdmin = 2,
 
-        // Vendor (maintenance company) roles
-        VendorManagement = 3,
+        // Vendor
         VendorIT = 4,
-        VendorInventory = 5,
-        TeamLead = 6,
-        FieldEngineer = 7
+        VendorManagement = 5,
+        VendorInventory = 6,
+        TeamLead = 7,
+        FieldEngineer = 8
     }
 }

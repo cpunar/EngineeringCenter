@@ -164,6 +164,14 @@
           </div>
           <div class="field"><label class="lbl">ملاحظات</label><textarea class="input" [(ngModel)]="deviceDetails.notes"></textarea></div>
 
+          @if (allTechnicians.length > 0) {
+            <h3 style="margin:18px 0 6px">الفنيون المسؤولون @if (needsTechnician) { <span class="badge badge-warn">يحتاج فنيًا</span> }</h3>
+            @for (t of allTechnicians; track t.id) {
+              <label class="switch"><span>{{ t.name }}</span><input type="checkbox" [checked]="deviceTechIds.includes(t.id)" (change)="toggleTech(t.id)" /></label>
+            }
+            <button class="btn btn-ghost btn-sm" type="button" style="margin-top:8px" (click)="saveTechnicians()">حفظ الفنيين</button>
+          }
+
           <div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px">
             <h3>سجل الصيانة</h3>
             <button class="btn btn-primary btn-sm" type="button" (click)="openBulkOne()">+ تسجيل صيانة</button>

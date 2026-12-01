@@ -1,0 +1,77 @@
+<div class="page-head"><div><h1>أجهزتي</h1><p class="muted small">الأجهزة المسؤول عنها، مع إمكانية الإبلاغ عن عطل ورفع المستندات</p></div></div>
+
+<div class="tabs">
+  <button class="tab" [class.active]="tab === 'devices'" type="button" (click)="tab = 'devices'">الأجهزة<span class="n">{{ devices.length }}</span></button>
+  <button class="tab" [class.active]="tab === 'reports'" type="button" (click)="tab = 'reports'">بلاغاتي<span class="n">{{ reports.length }}</span></button>
+</div>
+
+@if (tab === 'devices') {
+  <div class="toolbar"><input class="input grow" type="search" placeholder="بحث: رقم، نوع، ماركة، سيريال…" [(ngModel)]="search" /></div>
+  @if (!loaded) { <div class="empty">جاري التحميل…</div> }
+  @else if (shown.length === 0) { <div class="card empty">لا توجد أجهزة مسندة إليك</div> }
+  @else {
+    <div class="grid grid-2">
+      @for (d of shown; track d.id) {
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+            <strong class="ltr">{{ d.internalId }}</strong>
+            <span [class]="'badge badge-' + stateClass(d.state)">{{ stateOptions[d.state] }}</span>
+          </div>
+          <p style="margin:6px 0 2px"><strong>{{ d.typeName }}</strong> · <span class="ltr">{{ d.brandName }} {{ d.model }}</span></p>
+          <p class="small muted" style="margin:0">{{ d.departmentName }}</p>
+          @if (d.openReports > 0) { <p class="small" style="margin:6px 0 0"><span class="badge badge-warn">{{ d.openReports }} بلاغ قيد المراجعة</span></p> }
+          <div class="actions" style="margin-top:12px">
+            <button class="btn btn-danger btn-sm" type="button" (click)="startReport(d)">🚨 الإبلاغ عن عطل</button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="openDocs(d)">📎 مستنداتي</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+} @else {
+  @for (r of reports; track r.id) {
+    <div class="card" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;gap:8px"><strong class="ltr">{{ r.deviceNumber }}</strong>
+        <span [class]="'badge badge-' + (r.handled ? 'success' : 'warn')">{{ r.handled ? 'تمت المراجعة' : 'قيد المراجعة' }}</span></div>
+      <p style="margin:6px 0 0;white-space:pre-line">{{ r.description }}</p>
+      <p class="small muted ltr" style="margin:6px 0 0">{{ (r.reportedAt + '').slice(0, 16).replace('T', ' ') }}</p>
+    </div>
+  } @empty { <div class="card empty">لا توجد بلاغات</div> }
+}
+
+@if (reporting) {
+  <div class="backdrop" (click)="reporting = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>بلاغ عطل · <span class="ltr">{{ reporting.internalId }}</span></h2><button class="btn btn-ghost btn-sm" type="button" (click)="reporting = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <p class="hint">يصل البلاغ إلى مهندسي القسم، وهم من يقررون فتح تذكرة للشركة.</p>
+        <div class="field"><label class="lbl">وصف العطل *</label><textarea class="input" maxlength="2000" [(ngModel)]="reportText" placeholder="ماذا حدث؟ متى؟ هل يعمل الجهاز جزئيًا؟"></textarea></div>
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="reporting = null">إلغاء</button>
+        <button class="btn btn-danger" type="button" (click)="sendReport()" [disabled]="sending || !reportText.trim()">إرسال البلاغ</button></div>
+    </div>
+  </div>
+}
+
+@if (open) {
+  <div class="backdrop" (click)="open = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>مستنداتي · <span class="ltr">{{ open.internalId }}</span></h2><button class="btn btn-ghost btn-sm" type="button" (click)="open = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <p class="hint">تظهر لك المستندات التي رفعتَها أنت فقط، ويمكنك حذفها.</p>
+        @for (d of docs; track d.id) {
+          <div class="doc-row"><div><strong>{{ d.documentTypeName }}</strong><div class="small muted ltr">{{ d.originalFileName }}</div></div>
+            <span class="actions"><a class="btn btn-ghost btn-sm" [href]="url(d.filePath)" target="_blank" rel="noopener">فتح</a><button class="btn btn-danger btn-sm" type="button" (click)="removeDoc(d)">حذف</button></span></div>
+        } @empty { <p class="muted small">لم ترفع مستندات لهذا الجهاز بعد</p> }
+        <div class="card" style="margin-top:14px;box-shadow:none;background:var(--surface-2)">
+          <h3 style="margin-bottom:10px">رفع مستند</h3>
+          <div class="field"><label class="lbl">نوع المستند</label>
+            <select class="input" [(ngModel)]="docType"><option value="">-- اختر --</option>@for (t of docTypes; track t.id ?? t.nameAr) { <option [value]="t.nameAr">{{ t.nameAr }}</option> }</select></div>
+          <div class="field"><input class="input" type="file" accept="image/*,.pdf" (change)="pick($event)" /></div>
+          <button class="btn btn-primary" type="button" (click)="upload()" [disabled]="!file || !docType">رفع</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

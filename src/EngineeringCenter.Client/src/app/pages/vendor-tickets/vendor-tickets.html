@@ -1,0 +1,88 @@
+<div class="page-head">
+  <div><h1>الصيانة الخارجية</h1><p class="muted small">طلبات الصيانة لدى شركات الصيانة المرتبطة</p></div>
+  @if (vendors.length) { <button class="btn btn-primary" type="button" (click)="newRequest()">+ طلب صيانة</button> }
+</div>
+<div class="tabs">
+  <button class="tab" [class.active]="tab === 'tickets'" type="button" (click)="tab = 'tickets'">الطلبات</button>
+  @if (isAdmin) { <button class="tab" [class.active]="tab === 'links'" type="button" (click)="tab = 'links'">شركات الصيانة</button> }
+</div>
+
+@if (tab === 'tickets') {
+  @if (!loaded) { <div class="empty">جاري التحميل…</div> }
+  @else if (tickets.length === 0) { <div class="card empty">لا توجد طلبات صيانة خارجية</div> }
+  @for (t of tickets; track t.id) {
+    <div class="card" style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div><strong>{{ t.number }}</strong> · {{ t.title }}
+          <p class="small muted">{{ t.vendorName }}@if (t.deviceDescription) { · {{ t.deviceDescription }} } · {{ t.createdAt | date:'mediumDate' }}</p>
+          @if (t.engineerName) { <p class="small">المهندس: {{ t.engineerName }}</p> }
+          @if (t.delayNote) { <p class="small">ملاحظة الشركة: {{ t.delayNote }}</p> }</div>
+        <div style="text-align:end"><span class="badge badge-primary">{{ statusText[t.status] }}</span>@if (t.isOverdue) { <span class="badge badge-danger">متأخر</span> }</div>
+      </div>
+      <div class="actions" style="margin-top:6px"><button class="btn btn-ghost btn-sm" type="button" (click)="showHistory(t)">مراحل الطلب</button></div>
+    </div>
+  }
+}
+
+@if (tab === 'links') {
+  <div class="actions" style="margin-bottom:10px"><button class="btn btn-primary" type="button" (click)="newInvite()">+ دعوة شركة صيانة</button></div>
+  @for (l of links; track l.id) {
+    <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+      <div><strong>{{ l.vendorName || 'بانتظار قبول الشركة' }}</strong> <span class="small muted">· {{ kindText[l.kind] }}@if (l.kind === 0 && l.contractStart) { من {{ l.contractStart }} إلى {{ l.contractEnd }} }</span>
+        @if (l.status === 0) { <p class="small">الرمز: <strong dir="ltr">{{ l.code }}</strong>@if (l.expired) { (منتهي) } — أعطه لشركة الصيانة</p> }</div>
+      <div class="actions"><span class="badge badge-neutral">{{ linkText[l.status] }}</span>@if (l.status !== 2) { <button class="btn btn-danger btn-sm" type="button" (click)="endLink(l)">إنهاء</button> }</div>
+    </div>
+  } @empty { <div class="card empty">لا توجد شركات مرتبطة</div> }
+}
+
+@if (histFor) {
+  <div class="backdrop" (click)="histFor = null; history = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ histFor.number }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="histFor = null; history = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        @for (h of history; track $index) { <div class="doc-row"><span>{{ statusText[h.to] }}</span><span class="small muted">{{ h.at | date:'short' }}</span></div> } @empty { <p class="muted">لا توجد مراحل بعد</p> }
+      </div>
+    </div>
+  </div>
+}
+
+@if (requesting) {
+  <div class="backdrop" (click)="requesting = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>طلب صيانة</h2><button class="btn btn-ghost btn-sm" type="button" (click)="requesting = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><label class="lbl">الشركة</label><select class="input" [(ngModel)]="requesting.linkId">@for (v of vendors; track v.linkId) { <option [ngValue]="v.linkId">{{ v.vendorName }}</option> }</select></div>
+        <div class="field"><label class="lbl">الجهاز *</label>
+          @if (requesting.device) { <div class="doc-row"><span>{{ requesting.device.internalId }} · {{ requesting.device.deviceTypeName }} {{ requesting.device.model }}</span><button class="btn btn-ghost btn-sm" type="button" (click)="requesting.device = null">تغيير</button></div> }
+          @else {
+            <input class="input" [(ngModel)]="requesting.query" (ngModelChange)="searchDevice()" placeholder="ابحث برقم الجهاز أو الموديل أو الرقم المسلسل" />
+            @for (d of requesting.results; track d.id) { <button class="doc-row" type="button" style="width:100%;text-align:start" (click)="pick(d)">{{ d.internalId }} · {{ d.deviceTypeName }} {{ d.brandName }} {{ d.model }}</button> }
+          }</div>
+        <div class="field"><label class="lbl">المشكلة *</label><input class="input" [(ngModel)]="requesting.title" /></div>
+        <div class="field"><label class="lbl">تفاصيل</label><textarea class="input" rows="3" [(ngModel)]="requesting.description"></textarea></div>
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="requesting = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="sendRequest()" [disabled]="!requesting.device || !requesting.title?.trim()">إرسال</button></div>
+    </div>
+  </div>
+}
+
+@if (inviting) {
+  <div class="backdrop" (click)="inviting = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>دعوة شركة صيانة</h2><button class="btn btn-ghost btn-sm" type="button" (click)="inviting = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        @if (inviting.code) {
+          <p>أعطِ هذا الرمز لشركة الصيانة (صالح 14 يومًا):</p><p style="font-size:24px;font-weight:800" dir="ltr">{{ inviting.code }}</p>
+        } @else {
+          <div class="field"><label class="lbl">نوع الارتباط</label><select class="input" [(ngModel)]="inviting.kind"><option [ngValue]="1">عند الطلب</option><option [ngValue]="0">عقد</option></select></div>
+          @if (+inviting.kind === 0) {
+            <div class="field"><label class="lbl">بداية العقد</label><input class="input" type="date" [(ngModel)]="inviting.start" /></div>
+            <div class="field"><label class="lbl">نهاية العقد</label><input class="input" type="date" [(ngModel)]="inviting.end" /></div>
+          }
+        }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="inviting = null">إغلاق</button>@if (!inviting.code) { <button class="btn btn-primary" type="button" (click)="createInvite()">إنشاء الرمز</button> }</div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

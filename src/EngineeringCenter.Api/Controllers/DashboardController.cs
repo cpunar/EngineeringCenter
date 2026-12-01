@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EngineeringCenter.Api.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Engineer")]
     [ApiController]
     [Route("api/[controller]")]
     public class DashboardController : ControllerBase

@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { session } from '../../services/session';
 import { AuthService } from  '../../services/auth.services';
 
 @Component({
@@ -26,8 +27,8 @@ export class LoginComponent {
 
     this.authService.login({ username: this.username, password: this.password }).subscribe({
       next: (response) => {
-        this.authService.saveToken(response.token, response.username, response.role, response.fullName, response.organizationName, response.permissions);
-        this.router.navigate([response.role === 'SuperAdmin' ? '/organizations' : '/dashboard']);
+        this.authService.saveToken(response.token, response.username, response.role, response.fullName, response.organizationName, response.permissions, response.organizationType);
+        this.router.navigate([session.home]);
       },
       error: (err) => {
         this.loading = false;

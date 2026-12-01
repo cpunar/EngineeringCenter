@@ -2,10 +2,12 @@
 
 <div class="tabs">
   <button class="tab" [class.active]="activeTab === 'users'" type="button" (click)="setTab('users')">👥 المستخدمون</button>
-  <button class="tab" [class.active]="activeTab === 'departments'" type="button" (click)="setTab('departments')">🏥 الأقسام</button>
-  <button class="tab" [class.active]="activeTab === 'types'" type="button" (click)="setTab('types')">⚙️ الأنواع</button>
-  <button class="tab" [class.active]="activeTab === 'brands'" type="button" (click)="setTab('brands')">🏷️ الماركات</button>
-  <button class="tab" [class.active]="activeTab === 'import'" type="button" (click)="setTab('import')">📁 استيراد</button>
+  @if (!isVendor) {
+    <button class="tab" [class.active]="activeTab === 'departments'" type="button" (click)="setTab('departments')">🏥 الأقسام</button>
+    <button class="tab" [class.active]="activeTab === 'types'" type="button" (click)="setTab('types')">⚙️ الأنواع</button>
+    <button class="tab" [class.active]="activeTab === 'brands'" type="button" (click)="setTab('brands')">🏷️ الماركات</button>
+    <button class="tab" [class.active]="activeTab === 'import'" type="button" (click)="setTab('import')">📁 استيراد</button>
+  }
 </div>
 
 @if (activeTab === 'import') {
@@ -27,7 +29,7 @@
         @for (u of users; track u.id) {
           <tr>
             <td><strong class="ltr">{{ u.username }}</strong></td><td>{{ u.fullName }}</td>
-            <td><span class="badge badge-neutral">{{ u.role === 'Admin' ? 'مدير' : 'مستخدم' }}</span></td>
+            <td><span class="badge badge-neutral">{{ roleLabel(u.role) }}</span></td>
             <td>
               @if (u.hasOverview) { <span class="badge badge-info">نظرة شاملة</span> }
               @if (u.isRequestsOfficer) { <span class="badge badge-warn">الطلبات</span> }
@@ -45,7 +47,7 @@
     @for (u of users; track u.id) {
       <div class="list-card" (click)="openEditUserModal(u)">
         <div class="top"><span class="id ltr">{{ u.username }}</span><span [class]="'badge badge-' + (u.isActive ? 'success' : 'danger')">{{ u.isActive ? 'نشط' : 'معطل' }}</span></div>
-        <div>{{ u.fullName }} · {{ u.role === 'Admin' ? 'مدير' : 'مستخدم' }}</div>
+        <div>{{ u.fullName }} · {{ roleLabel(u.role) }}</div>
         <div class="sub">{{ (u.departments || []).join('، ') }}</div>
       </div>
     }
@@ -90,18 +92,23 @@
           <div class="field"><label class="lbl">اسم المستخدم {{ isEditMode ? '' : '*' }}</label><input class="input ltr" [(ngModel)]="newUser.username" [disabled]="isEditMode" /></div>
           <div class="field"><label class="lbl">{{ isEditMode ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور * (8 أحرف فأكثر)' }}</label><input class="input ltr" type="password" [(ngModel)]="newUser.password" autocomplete="new-password" /></div>
           <div class="field"><label class="lbl">الاسم الكامل</label><input class="input" [(ngModel)]="newUser.fullName" /></div>
-          <div class="field"><label class="lbl">الدور</label><select class="input" [(ngModel)]="newUser.role"><option [ngValue]="0">مستخدم</option><option [ngValue]="1">مدير</option></select></div>
+          <div class="field"><label class="lbl">الدور</label><select class="input" [(ngModel)]="newUser.role">@for (r of roleOptions; track r.value) { <option [ngValue]="r.value">{{ r.label }}</option> }</select></div>
         </div>
         @if (isEditMode) { <label class="switch"><span>الحساب نشط</span><input type="checkbox" [(ngModel)]="newUser.isActive" /></label> }
 
+        @if (!isVendor) {
         <h3 style="margin:14px 0 2px">الصلاحيات الخاصة</h3>
         <label class="switch"><span>نظرة شاملة<small>يرى كل الأقسام والعقود</small></span><input type="checkbox" [(ngModel)]="newUser.hasOverview" /></label>
         <label class="switch"><span>مسؤول الطلبات (الشراء الموحد)<small>ينشئ الطلبات وينقلها بين المراحل</small></span><input type="checkbox" [(ngModel)]="newUser.isRequestsOfficer" /></label>
         <label class="switch"><span>أمين مخزن الكهنة<small>يدير المخزن ومستنداته</small></span><input type="checkbox" [(ngModel)]="newUser.isStoreKeeper" /></label>
 
+        }
+
+        @if (!isVendor) {
         <h3 style="margin:14px 0 6px">الأقسام المسموح بها</h3>
         @for (dept of departments; track dept.id) {
           <label class="switch"><span>{{ dept.nameAr }}</span><input type="checkbox" [checked]="isDeptSelected(dept.id)" (change)="onDeptChange(dept.id, $event)" /></label>
+        }
         }
       </div>
       <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="closeUserModal()">إلغاء</button><button class="btn btn-primary" type="button" (click)="saveUser()">حفظ</button></div>

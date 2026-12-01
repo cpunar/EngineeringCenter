@@ -1,0 +1,31 @@
+<div class="page-head"><div><h1>بلاغات الأعطال</h1><p class="muted small">بلاغات الفنيين على أجهزة أقسامك. راجعها ثم قرّر فتح تذكرة للشركة.</p></div></div>
+<div class="tabs">
+  <button class="tab" [class.active]="!handled" type="button" (click)="setTab(false)">قيد المراجعة</button>
+  <button class="tab" [class.active]="handled" type="button" (click)="setTab(true)">تمت مراجعتها</button>
+</div>
+@if (!loaded) { <div class="empty">جاري التحميل…</div> }
+@else if (items.length === 0) { <div class="card empty">لا توجد بلاغات</div> }
+@else {
+  @for (r of items; track r.id) {
+    <div class="card" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div><strong class="ltr">{{ r.deviceNumber }}</strong> <span class="muted small">{{ r.deviceName }}</span>
+          <div class="small muted">{{ r.departmentName }} · بلّغ: {{ r.reportedBy }}</div></div>
+        <span class="small muted ltr">{{ (r.reportedAt + '').slice(0, 16).replace('T', ' ') }}</span>
+      </div>
+      <p style="margin:8px 0 0;white-space:pre-line">{{ r.description }}</p>
+      @if (r.handledAt) { <p class="small muted" style="margin:8px 0 0">راجعه {{ r.handledByUsername }} <span class="ltr">{{ (r.handledAt + '').slice(0, 10) }}</span>@if (r.handledNote) { · {{ r.handledNote }} }</p> }
+      @else { <div class="actions" style="margin-top:10px"><button class="btn btn-primary btn-sm" type="button" (click)="start(r)">تسجيل المراجعة</button></div> }
+    </div>
+  }
+}
+@if (handling) {
+  <div class="backdrop" (click)="handling = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>تسجيل المراجعة · <span class="ltr">{{ handling.deviceNumber }}</span></h2></div>
+      <div class="sheet-body"><div class="field"><label class="lbl">ملاحظة (مثل: فُتحت تذكرة للشركة رقم …)</label><textarea class="input" [(ngModel)]="note"></textarea></div></div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="handling = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="confirm()">حفظ</button></div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

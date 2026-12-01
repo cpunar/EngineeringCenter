@@ -1,0 +1,126 @@
+<div class="page-head">
+  <div><h1>تذاكر الصيانة</h1><p class="muted small">من الطلب حتى الإغلاق بمحضر التركيب والتشغيل</p></div>
+  @if (canCreate) { <button class="btn btn-primary" type="button" (click)="newTicket()">+ تذكرة جديدة</button> }
+</div>
+
+<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+  <input class="input" style="flex:1;min-width:160px" placeholder="بحث برقم التذكرة أو العنوان أو الجهاز" [(ngModel)]="q" (ngModelChange)="load()" />
+  <select class="input" style="max-width:190px" [(ngModel)]="status" (ngModelChange)="load()"><option value="">كل الحالات</option>@for (s of statusText; track $index) { <option [ngValue]="$index">{{ s }}</option> }</select>
+  <label class="switch" style="margin:0"><span>المتأخرة فقط</span><input type="checkbox" [(ngModel)]="overdueOnly" (ngModelChange)="load()" /></label>
+</div>
+
+@if (!loaded) { <div class="empty">جاري التحميل…</div> }
+@else if (tickets.length === 0) { <div class="card empty">لا توجد تذاكر</div> }
+@else {
+  @for (t of tickets; track t.id) {
+    <button type="button" class="card" style="display:block;width:100%;text-align:start;margin-bottom:8px;cursor:pointer" (click)="open(t)">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div><strong>{{ t.number }}</strong> · {{ t.title }}
+          <p class="small muted">{{ t.clientName }}@if (t.deviceDescription) { · {{ t.deviceDescription }} }@if (t.assignedToUsername) { · {{ t.assignedToUsername }} }</p></div>
+        <div style="text-align:end">
+          <span [class]="'badge badge-' + statusClass[t.status]">{{ statusText[t.status] }}</span>
+          @if (t.isOverdue) { <span class="badge badge-danger">متأخرة</span> }
+          @if (t.isWaitingForClient) { <span class="badge badge-warning">بانتظار العميل</span> }
+          <div class="small muted">{{ coverageText[t.coverage] }}@if (t.dueAt) { · الموعد {{ t.dueAt | date:'short' }} }</div>
+        </div>
+      </div>
+    </button>
+  }
+}
+
+@if (detail) {
+  <div class="backdrop" (click)="detail = null">
+    <div class="sheet" style="max-width:720px" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ detail.ticket.number }} · {{ detail.ticket.title }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="detail = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <p><span [class]="'badge badge-' + statusClass[detail.ticket.status]">{{ statusText[detail.ticket.status] }}</span>
+          <span class="badge badge-neutral">{{ coverageText[detail.ticket.coverage] }}</span>
+          @if (detail.ticket.isOverdue) { <span class="badge badge-danger">متأخرة</span> }
+          @if (detail.ticket.isWaitingForClient) { <span class="badge badge-warning">بانتظار العميل (الوقت متوقف)</span> }
+          @if (detail.ticket.status === 5) { <span class="badge badge-warning">بانتظار قطعة (الوقت متوقف)</span> }</p>
+        <p class="small">العميل: {{ detail.ticket.clientName }}@if (detail.ticket.deviceDescription) { · الجهاز: {{ detail.ticket.deviceDescription }} }@if (detail.ticket.deviceSerial) { · {{ detail.ticket.deviceSerial }} }</p>
+        @if (detail.ticket.deviceLocation) { <p class="small muted">الموقع: {{ detail.ticket.deviceLocation }}</p> }
+        @if (detail.description) { <p>{{ detail.description }}</p> }
+        <p class="small muted">الموعد النهائي: {{ detail.ticket.dueAt ? (detail.ticket.dueAt | date:'medium') : 'متوقف' }} · المدة المتبقية {{ minutesText(detail.remainingMinutes) }} من {{ minutesText(detail.timeLimitMinutes) }} (ساعات العمل)</p>
+        @if (detail.ticket.assignedToUsername) { <p class="small">المهندس: {{ detail.ticket.assignedToUsername }}</p> }
+        @if (detail.ticket.delayNote) { <p class="small">ملاحظة التأخير: {{ detail.ticket.delayNote }}</p> }
+        @if (detail.ticket.status === 0 && detail.ticket.letterDeadline) { <p class="small">آخر موعد للخطاب: {{ detail.ticket.letterDeadline | date:'mediumDate' }}</p> }
+        @if (detail.letterNumber) { <p class="small">الخطاب: {{ detail.letterNumber }}@if (detail.letterDate) { · {{ detail.letterDate | date:'mediumDate' }} }@if (detail.letterScanPath) { · <a [href]="detail.letterScanPath" target="_blank" rel="noopener">الملف</a> }</p> }
+
+        <div class="actions" style="margin:10px 0">
+          @switch (detail.ticket.status) {
+            @case (1) { @if (isMgmt) { <button class="btn btn-primary btn-sm" type="button" (click)="act('approve', {})">موافقة</button><button class="btn btn-danger btn-sm" type="button" (click)="ask('decline')">رفض</button> } }
+            @case (0) { @if (isMgmt) { <button class="btn btn-primary btn-sm" type="button" (click)="ask('letter')">تسجيل الخطاب</button><button class="btn btn-danger btn-sm" type="button" (click)="ask('decline')">رفض</button> } }
+            @case (2) { @if (canAssign) { <button class="btn btn-primary btn-sm" type="button" (click)="ask('assign')">إسناد لمهندس</button> } }
+            @case (3) { @if (canWork) { <button class="btn btn-primary btn-sm" type="button" (click)="ask('inspection')">كتابة محضر الفحص</button> }
+                        @if (canAssign) { <button class="btn btn-ghost btn-sm" type="button" (click)="ask('assign')">تغيير المهندس</button> } }
+            @case (4) { @if (canWork) { <button class="btn btn-ghost btn-sm" type="button" (click)="move(5)">بانتظار قطعة</button><button class="btn btn-primary btn-sm" type="button" (click)="move(6)">تم الإصلاح</button> }
+                        <a class="btn btn-ghost btn-sm" routerLink="/inventory">طلب قطعة</a> }
+            @case (5) { @if (canWork) { <button class="btn btn-primary btn-sm" type="button" (click)="move(6)">تم الإصلاح</button> } <a class="btn btn-ghost btn-sm" routerLink="/inventory">المخزون</a> }
+            @case (6) { @if (canWork) { <button class="btn btn-primary btn-sm" type="button" (click)="ask('installation')">كتابة محضر التركيب والتشغيل</button> } }
+            @case (7) { @if (canAssign) { <button class="btn btn-primary btn-sm" type="button" (click)="move(8)">إغلاق التذكرة</button> } }
+          }
+          @if (detail.ticket.status >= 2 && detail.ticket.status <= 7 && canWork) {
+            <button class="btn btn-ghost btn-sm" type="button" (click)="toggleClientWait()">{{ detail.ticket.isWaitingForClient ? 'رد العميل (استئناف الوقت)' : 'بانتظار العميل (إيقاف الوقت)' }}</button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="ask('delay')">ملاحظة تأخير</button>
+          }
+        </div>
+
+        @if (detail.reports.length) {
+          <h3 style="margin:12px 0 4px">المحاضر</h3>
+          @for (r of detail.reports; track r.id) { <div class="doc-row" style="display:block"><strong>{{ r.kind === 0 ? 'محضر فحص' : 'محضر تركيب وتشغيل' }}</strong> <span class="small muted">{{ r.byUsername }} · {{ r.at | date:'short' }}</span><p style="white-space:pre-wrap">{{ r.text }}</p></div> }
+        }
+        @if (detail.parts.length) {
+          <h3 style="margin:12px 0 4px">القطع</h3>
+          @for (p of detail.parts; track p.id) { <div class="doc-row"><span>{{ p.partName }} × {{ p.quantity }}</span><span class="badge badge-neutral">{{ ['بانتظار', 'تم الصرف', 'مرفوض', 'ملغي', 'غير متوفر'][p.status] }}</span></div> }
+        }
+        <h3 style="margin:12px 0 4px">السجل</h3>
+        @for (e of detail.events; track $index) {
+          <div class="doc-row" style="display:block"><span class="small muted">{{ e.at | date:'short' }} · {{ e.byUsername }}</span> <strong>{{ actionText(e.action) }}</strong>
+            @if (e.to !== null && e.from !== e.to) { <span class="small"> → {{ statusText[e.to] }}</span> }
+            @if (e.note) { <span class="small muted"> — {{ e.note }}</span> }</div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+@if (sheet) {
+  <div class="backdrop" style="z-index:60" (click)="sheet = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ sheetTitle }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="sheet = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        @if (sheet.kind === 'assign') {
+          <div class="field"><label class="lbl">المهندس</label><select class="input" [(ngModel)]="sheet.username"><option value="">-- اختر --</option>@for (e of engineers; track e.username) { <option [value]="e.username">{{ e.fullName || e.username }}</option> }</select></div>
+        } @else if (sheet.kind === 'letter') {
+          <div class="field"><label class="lbl">رقم الخطاب *</label><input class="input" [(ngModel)]="sheet.number" /></div>
+          <div class="field"><label class="lbl">تاريخ الخطاب</label><input class="input" type="date" [(ngModel)]="sheet.date" /></div>
+          <div class="field"><label class="lbl">صورة الخطاب (PDF أو صورة)</label><input class="input" type="file" accept=".pdf,image/*" capture="environment" (change)="onFile($event)" /></div>
+        } @else {
+          <div class="field"><textarea class="input" rows="6" [(ngModel)]="sheet.text" placeholder="اكتب هنا"></textarea></div>
+        }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="sheet = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="submitSheet()">حفظ</button></div>
+    </div>
+  </div>
+}
+
+@if (creating) {
+  <div class="backdrop" (click)="creating = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>تذكرة جديدة</h2><button class="btn btn-ghost btn-sm" type="button" (click)="creating = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><label class="lbl">العميل *</label><select class="input" [(ngModel)]="creating.vendorClientId"><option [ngValue]="null">-- اختر --</option>@for (c of clients; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }</select></div>
+        <div class="field"><label class="lbl">نوع العمل</label><select class="input" [(ngModel)]="creating.jobTypeId"><option [ngValue]="null">-- الافتراضي --</option>@for (j of jobTypes; track j.id) { <option [ngValue]="j.id">{{ j.name }}</option> }</select></div>
+        <div class="field"><label class="lbl">العنوان *</label><input class="input" [(ngModel)]="creating.title" /></div>
+        <div class="field"><label class="lbl">الوصف</label><textarea class="input" rows="3" [(ngModel)]="creating.description"></textarea></div>
+        <div class="field"><label class="lbl">الجهاز</label><input class="input" [(ngModel)]="creating.deviceDescription" placeholder="اسم الجهاز وموديله" /></div>
+        <div class="field"><label class="lbl">الرقم المسلسل</label><input class="input" [(ngModel)]="creating.deviceSerial" /></div>
+        <div class="field"><label class="lbl">الموقع</label><input class="input" [(ngModel)]="creating.deviceLocation" /></div>
+        <p class="hint">طلبات المستشفيات المرتبطة تصل هنا تلقائيًا مع بيانات الجهاز.</p>
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="creating = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="createTicket()" [disabled]="!creating.vendorClientId || !creating.title?.trim()">إنشاء</button></div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

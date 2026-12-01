@@ -11,7 +11,7 @@ using System.Security.Claims;
 namespace EngineeringCenter.Api.Controllers
 {
     // مخزن الكهنة: used-up parts and out-of-service devices. Admin and the store keeper only.
-    [Authorize]
+    [Authorize(Roles = "Admin,Engineer")]
     [ApiController]
     [Route("api/[controller]")]
     public class StoreController : ControllerBase

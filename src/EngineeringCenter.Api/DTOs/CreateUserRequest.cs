@@ -17,7 +17,7 @@ public class CreateUserRequest
     public string Username { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
-    public UserRole Role { get; set; } = UserRole.User;
+    public UserRole Role { get; set; } = UserRole.Engineer;
     public int[]? DepartmentIds { get; set; }
     public bool HasOverview { get; set; }
     public bool IsRequestsOfficer { get; set; }

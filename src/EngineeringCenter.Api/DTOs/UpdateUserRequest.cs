@@ -15,7 +15,7 @@ namespace EngineeringCenter.Api.Dtos;
 public class UpdateUserRequest
 {
     public string FullName { get; set; } = string.Empty;
-    public UserRole Role { get; set; } = UserRole.User;
+    public UserRole Role { get; set; } = UserRole.Engineer;
     public bool IsActive { get; set; } = true;
     public string? Password { get; set; }          // leave empty to keep the current password
     public int[]? DepartmentIds { get; set; }      // leave out to keep current departments

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EngineeringCenter.Api.Controllers
 {
     // Contracts and warranties. Visible to admins and to users with the overview permission.
-    [Authorize]
+    [Authorize(Roles = "Admin,Engineer")]
     [ApiController]
     [Route("api/[controller]")]
     public class ContractsController : ControllerBase

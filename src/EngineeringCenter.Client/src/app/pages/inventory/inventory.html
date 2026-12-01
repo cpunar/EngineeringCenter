@@ -1,0 +1,186 @@
+<div class="page-head">
+  <div><h1>مخزون القطع</h1><p class="muted small">الكمية = مجموع الحركات، ولا تُعدَّل مباشرة</p></div>
+  <div class="actions">
+    @if (canWrite) {
+      <label class="btn btn-ghost" [class.disabled]="importing">استيراد Excel<input type="file" accept=".xlsx,.xls" (change)="onFile($event)" hidden /></label>
+      <button class="btn btn-primary" type="button" (click)="newPart()">+ قطعة جديدة</button>
+    }
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab" [class.active]="tab === 'parts'" type="button" (click)="go('parts')">القطع @if (lowCount > 0) { <span class="badge badge-danger">{{ lowCount }}</span> }</button>
+  <button class="tab" [class.active]="tab === 'requests'" type="button" (click)="go('requests')">طلبات القطع</button>
+  @if (!isEngineer) { <button class="tab" [class.active]="tab === 'faulty'" type="button" (click)="go('faulty')">التالف</button> }
+  @if (canSeePurchases) { <button class="tab" [class.active]="tab === 'purchases'" type="button" (click)="go('purchases')">طلبات الشراء</button> }
+  @if (!isEngineer) { <button class="tab" [class.active]="tab === 'ledger'" type="button" (click)="go('ledger')">سجل الحركات</button> }
+</div>
+
+@if (tab === 'parts') {
+  <div class="card" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+    <input class="input" style="flex:1;min-width:160px" placeholder="بحث برقم القطعة أو الاسم" [(ngModel)]="q" (ngModelChange)="loadParts()" />
+    <label class="switch" style="margin:0"><span>تحت الحد الأدنى فقط</span><input type="checkbox" [(ngModel)]="lowOnly" (ngModelChange)="loadParts()" /></label>
+  </div>
+  @if (!loaded) { <div class="empty">جاري التحميل…</div> }
+  @else if (parts.length === 0) { <div class="card empty">لا توجد قطع</div> }
+  @else {
+    <div class="grid grid-2">
+      @for (p of parts; track p.id) {
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;gap:8px">
+            <div><h3>{{ p.name }}</h3><p class="small muted">{{ p.partNumber }}@if (p.tracksSerials) { · أرقام مسلسلة }@if (!p.isActive) { · موقوفة }</p></div>
+            <div style="text-align:end"><strong style="font-size:22px">{{ p.onHand }}</strong>
+              @if (p.isLow) { <div><span class="badge badge-danger">تحت الحد ({{ p.minimumQuantity }})</span></div> }
+              @else if (p.minimumQuantity > 0) { <div class="small muted">الحد {{ p.minimumQuantity }}</div> }</div>
+          </div>
+          <div class="actions" style="margin-top:10px">
+            @if (canWrite) {
+              <button class="btn btn-primary btn-sm" type="button" (click)="openAction('in', p)">إدخال</button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="openAction('out', p)">صرف</button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="openAction('return', p)">إرجاع</button>
+              @if (!p.tracksSerials) { <button class="btn btn-ghost btn-sm" type="button" (click)="openAction('adjust', p)">تسوية</button> }
+              <button class="btn btn-ghost btn-sm" type="button" (click)="editPart(p)">تعديل</button>
+            }
+            @if (isEngineer && p.isActive) { <button class="btn btn-primary btn-sm" type="button" (click)="ask(p)">طلب قطعة</button> }
+          </div>
+        </div>
+      }
+    </div>
+  }
+}
+
+@if (tab === 'requests') {
+  @for (r of requests; track r.id) {
+    <div class="card" style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div><strong>{{ r.partName }}</strong> × {{ r.quantity }} <span class="small muted">({{ r.partNumber }})</span>
+          <p class="small muted">{{ r.requestedByUsername }}@if (r.ticketNumber) { · تذكرة {{ r.ticketNumber }} } · {{ r.createdAt | date:'short' }}</p>
+          @if (r.note) { <p class="small">{{ r.note }}</p> }
+          @if (r.decisionNote) { <p class="small muted">القرار: {{ r.decisionNote }}</p> }</div>
+        <span [class]="'badge badge-' + (r.status === 1 ? 'success' : r.status === 4 ? 'danger' : r.status === 0 ? 'warning' : 'neutral')">{{ requestStatus[r.status] }}</span>
+      </div>
+      @if (isOpen(r)) {
+        <div class="actions" style="margin-top:8px">
+          @if (canWrite) {
+            <button class="btn btn-primary btn-sm" type="button" (click)="openIssue(r)">صرف</button>
+            <button class="btn btn-danger btn-sm" type="button" (click)="reject(r)">رفض</button>
+          }
+          @if (isEngineer) { <button class="btn btn-ghost btn-sm" type="button" (click)="cancel(r)">إلغاء الطلب</button> }
+        </div>
+      }
+    </div>
+  } @empty { <div class="card empty">لا توجد طلبات</div> }
+}
+
+@if (tab === 'faulty') {
+  @for (f of faulty; track f.id) {
+    <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <div><strong>{{ f.partName }}</strong> × {{ f.quantity }} <span class="small muted">({{ f.partNumber }})</span>
+        <p class="small muted">@if (f.serialNumber) { رقم مسلسل {{ f.serialNumber }} · }@if (f.ticketNumber) { تذكرة {{ f.ticketNumber }} · }{{ f.returnedByUsername }} · {{ f.at | date:'short' }}</p></div>
+      @if (canWrite && !f.isDisposed) { <button class="btn btn-ghost btn-sm" type="button" (click)="dispose(f)">تم الإتلاف</button> }
+    </div>
+  } @empty { <div class="card empty">لا توجد قطع تالفة</div> }
+}
+
+@if (tab === 'purchases') {
+  @for (p of purchases; track p.id) {
+    <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <div><strong>{{ p.partName }}</strong> × {{ p.quantity }} <span class="small muted">({{ p.partNumber }})</span>
+        <p class="small muted">{{ p.createdAt | date:'short' }}@if (p.note) { · {{ p.note }} }</p></div>
+      <div class="actions"><span class="badge badge-neutral">{{ purchaseStatus[p.status] }}</span>
+        @if (canWrite && (p.status === 0 || p.status === 1)) {
+          @if (p.status === 0) { <button class="btn btn-ghost btn-sm" type="button" (click)="setPurchase(p, 1)">تم الطلب</button> }
+          <button class="btn btn-primary btn-sm" type="button" (click)="setPurchase(p, 2)">تم الاستلام</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="setPurchase(p, 3)">إلغاء</button>
+        }</div>
+    </div>
+  } @empty { <div class="card empty">لا توجد طلبات شراء</div> }
+}
+
+@if (tab === 'ledger') {
+  <div class="card table-wrap"><table class="table">
+    <thead><tr><th>التاريخ</th><th>النوع</th><th>القطعة</th><th>الكمية</th><th>المستلم/المسلّم</th><th>التذكرة</th><th>ملاحظة</th></tr></thead>
+    <tbody>
+      @for (m of moves; track m.id) {
+        <tr><td>{{ m.at | date:'short' }}</td><td>{{ moveType[m.type] }}</td><td>{{ m.partName }}@if (m.serialNumber) { <span class="small muted"> · {{ m.serialNumber }}</span> }</td>
+          <td [style.color]="m.quantityChange < 0 ? 'var(--danger)' : 'var(--success)'">{{ m.quantityChange > 0 ? '+' : '' }}{{ m.quantityChange }}</td>
+          <td>{{ m.takenByUsername || m.byUsername }}</td><td>{{ m.ticketNumber }}</td><td>{{ m.note }}</td></tr>
+      } @empty { <tr><td colspan="7" class="empty">لا توجد حركات</td></tr> }
+    </tbody></table></div>
+}
+
+@if (partEdit) {
+  <div class="backdrop" (click)="partEdit = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ partEdit.id ? 'تعديل قطعة' : 'قطعة جديدة' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="partEdit = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><label class="lbl">رقم القطعة *</label><input class="input" [(ngModel)]="partEdit.partNumber" [disabled]="!!partEdit.id" /></div>
+        <div class="field"><label class="lbl">الاسم *</label><input class="input" [(ngModel)]="partEdit.name" /></div>
+        <div class="field"><label class="lbl">الوصف</label><input class="input" [(ngModel)]="partEdit.description" /></div>
+        <div class="field"><label class="lbl">الحد الأدنى للتنبيه</label><input class="input" type="number" min="0" [(ngModel)]="partEdit.minimumQuantity" /></div>
+        <label class="switch"><span>لها أرقام مسلسلة<small>لا يمكن تغييرها لاحقًا</small></span><input type="checkbox" [(ngModel)]="partEdit.tracksSerials" [disabled]="!!partEdit.id" /></label>
+        @if (partEdit.id) { <label class="switch"><span>فعّالة</span><input type="checkbox" [(ngModel)]="partEdit.isActive" /></label> }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="partEdit = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="savePart()" [disabled]="!partEdit.partNumber?.trim() || !partEdit.name?.trim()">حفظ</button></div>
+    </div>
+  </div>
+}
+
+@if (action) {
+  <div class="backdrop" (click)="action = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ actionTitle }}: {{ action.part.name }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="action = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        @if (action.kind === 'in' || action.kind === 'out') {
+          <div class="field"><label class="lbl">الكمية</label><input class="input" type="number" min="1" [(ngModel)]="action.quantity" /></div>
+          @if (action.part.tracksSerials) { <div class="field"><label class="lbl">الأرقام المسلسلة (رقم في كل سطر)</label><textarea class="input" rows="4" [(ngModel)]="action.serials"></textarea></div> }
+        }
+        @if (action.kind === 'out' || action.kind === 'return') {
+          <div class="field"><label class="lbl">{{ action.kind === 'out' ? 'المستلم' : 'المُرجِع' }}</label>
+            <select class="input" [(ngModel)]="action.takenBy"><option value="">-- اختر --</option>@for (u of people; track u.id) { <option [value]="u.username">{{ u.fullName || u.username }}</option> }</select></div>
+          <div class="field"><label class="lbl">رقم التذكرة</label><input class="input" [(ngModel)]="action.ticket" /></div>
+        }
+        @if (action.kind === 'return') {
+          <div class="field"><label class="lbl">غير مستخدم (يعود للمخزون)</label><input class="input" type="number" min="0" [(ngModel)]="action.unused" /></div>
+          @if (action.part.tracksSerials) { <div class="field"><label class="lbl">أرقام غير المستخدم</label><textarea class="input" rows="2" [(ngModel)]="action.unusedSerials"></textarea></div> }
+          <div class="field"><label class="lbl">تالف (يُسجَّل منفصلًا)</label><input class="input" type="number" min="0" [(ngModel)]="action.faulty" /></div>
+          @if (action.part.tracksSerials) { <div class="field"><label class="lbl">أرقام التالف</label><textarea class="input" rows="2" [(ngModel)]="action.faultySerials"></textarea></div> }
+        }
+        @if (action.kind === 'adjust') {
+          <div class="field"><label class="lbl">الفرق (+ أو −)</label><input class="input" type="number" [(ngModel)]="action.change" /></div>
+          <div class="field"><label class="lbl">السبب *</label><input class="input" [(ngModel)]="action.reason" /></div>
+        } @else { <div class="field"><label class="lbl">ملاحظة</label><input class="input" [(ngModel)]="action.note" /></div> }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="action = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="saveAction()">تسجيل</button></div>
+    </div>
+  </div>
+}
+
+@if (issuing) {
+  <div class="backdrop" (click)="issuing = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>صرف: {{ issuing.req.partName }} × {{ issuing.req.quantity }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="issuing = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <p class="small muted">إلى {{ issuing.req.requestedByUsername }}</p>
+        @if (issuing.req.tracksSerials) { <div class="field"><label class="lbl">الأرقام المسلسلة (رقم في كل سطر)</label><textarea class="input" rows="3" [(ngModel)]="issuing.serials"></textarea></div> }
+        <div class="field"><label class="lbl">ملاحظة</label><input class="input" [(ngModel)]="issuing.note" /></div>
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="issuing = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="issue()">صرف</button></div>
+    </div>
+  </div>
+}
+
+@if (asking) {
+  <div class="backdrop" (click)="asking = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>طلب قطعة: {{ asking.part.name }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="asking = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><label class="lbl">الكمية</label><input class="input" type="number" min="1" [(ngModel)]="asking.quantity" /></div>
+        <div class="field"><label class="lbl">رقم التذكرة</label><input class="input" [(ngModel)]="asking.ticket" /></div>
+        <div class="field"><label class="lbl">ملاحظة</label><input class="input" [(ngModel)]="asking.note" /></div>
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="asking = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="sendAsk()">إرسال</button></div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

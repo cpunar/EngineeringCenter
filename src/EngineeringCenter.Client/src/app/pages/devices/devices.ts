@@ -59,6 +59,9 @@ export class DevicesComponent implements OnInit {
   deviceDetails: any = null;
   deviceDocuments: any[] = [];
   deviceEvents: any[] = [];
+  allTechnicians: any[] = [];
+  deviceTechIds: number[] = [];
+  needsTechnician = false;
   deviceContracts: any[] = [];
 
   showFilters = false;
@@ -200,13 +203,30 @@ export class DevicesComponent implements OnInit {
   }
 
   viewDetails(deviceId: number) {
-    this.viewingDeviceId = deviceId; this.deviceDetails = null; this.deviceDocuments = []; this.deviceEvents = []; this.deviceContracts = [];
+    this.viewingDeviceId = deviceId; this.deviceDetails = null; this.deviceDocuments = []; this.deviceEvents = []; this.deviceContracts = []; this.deviceTechIds = []; this.needsTechnician = false;
     this.selectedDevice = this.devices.find(d => d.id === deviceId) ?? ({ id: deviceId } as Device);
     this.http.get<any>(`${API}/devices/${deviceId}`).subscribe(data => {
       this.deviceDetails = data.device || data.Device;
       this.deviceDocuments = data.documents || data.Documents || [];
       this.deviceEvents = data.events || data.Events || [];
       this.deviceContracts = data.contracts || data.Contracts || [];
+    });
+    this.loadTechnicians(deviceId);
+  }
+
+  loadTechnicians(deviceId: number) {
+    this.http.get<any[]>(`${API}/technicians`).subscribe({ next: t => this.allTechnicians = t, error: () => {} });
+    this.http.get<any>(`${API}/technicians/device/${deviceId}`).subscribe({
+      next: r => { this.deviceTechIds = (r.technicians ?? r.Technicians ?? []).map((x: any) => x.technicianUserId); this.needsTechnician = !!(r.needsTechnician ?? r.NeedsTechnician); },
+      error: () => {}   // device outside the engineer's own departments: no assignment section
+    });
+  }
+  toggleTech(id: number) { const i = this.deviceTechIds.indexOf(id); if (i >= 0) this.deviceTechIds.splice(i, 1); else this.deviceTechIds.push(id); }
+  saveTechnicians() {
+    if (!this.viewingDeviceId) return;
+    this.http.put(`${API}/technicians/device/${this.viewingDeviceId}`, { technicianIds: this.deviceTechIds }).subscribe({
+      next: () => { this.notify('تم حفظ الفنيين'); this.needsTechnician = false; },
+      error: (err) => this.notify(this.errText(err, 'تعذر الحفظ'))
     });
   }
 
