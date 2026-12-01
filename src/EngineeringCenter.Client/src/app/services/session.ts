@@ -19,8 +19,8 @@ export const session = {
     if (this.role === 'SuperAdmin') return '/organizations';
     if (this.isTechnician) return '/my-devices';
     if (this.role === 'VendorIT') return '/admin';
-    if (this.role === 'VendorManagement' || this.role === 'TeamLead') return '/teams';
-    if (this.role === 'VendorInventory' || this.role === 'FieldEngineer') return '/inventory';
+    if (this.role === 'VendorManagement' || this.role === 'TeamLead' || this.role === 'FieldEngineer') return '/tickets';
+    if (this.role === 'VendorInventory') return '/inventory';
     if (this.orgType === 'Vendor') return '/vendor-home';
     return '/dashboard';
   }

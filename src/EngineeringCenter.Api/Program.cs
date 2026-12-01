@@ -13,6 +13,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantProvider, HttpTenantProvider>();
 builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.TechnicianAssignmentService>();
 builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.InventoryService>();
+builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.TicketService>();
 
 // 1. Add database connection
 builder.Services.AddDbContext<AppDbContext>(options =>

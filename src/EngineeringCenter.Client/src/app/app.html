@@ -17,12 +17,27 @@
         <div class="brand-mobile"><span>🏥</span><span>{{ orgName || 'مركز الهندسة الطبية' }}</span></div>
         <div class="user">
           <span class="name small muted">{{ fullName }} · {{ roleName }}</span>
-          @if (showBell) { <a class="btn btn-ghost btn-sm theme-btn" [routerLink]="bellPath" aria-label="الإشعارات">🔔@if (unread > 0) { <span class="badge badge-danger" style="margin-inline-start:4px">{{ unread }}</span> }</a> }
+          @if (showBell) { <button class="btn btn-ghost btn-sm theme-btn" type="button" (click)="toggleNotifs()" aria-label="الإشعارات">🔔@if (unread > 0) { <span class="badge badge-danger" style="margin-inline-start:4px">{{ unread }}</span> }</button> }
           <button class="btn btn-ghost btn-sm theme-btn" type="button" (click)="theme.toggle()" [attr.aria-label]="theme.mode === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'">{{ theme.mode === 'dark' ? '☀️' : '🌙' }}</button>
           <button class="btn btn-ghost btn-sm" type="button" (click)="logout()">تسجيل الخروج</button>
         </div>
       </header>
       <main class="content"><router-outlet /></main>
+      @if (notifOpen) {
+        <div class="backdrop" (click)="notifOpen = false">
+          <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+            <div class="sheet-head"><h2>الإشعارات</h2><button class="btn btn-ghost btn-sm" type="button" (click)="notifOpen = false" aria-label="إغلاق">✕</button></div>
+            <div class="sheet-body">
+              @for (n of notifs; track n.id) {
+                <button type="button" class="doc-row" style="width:100%;text-align:start;display:block" [style.opacity]="n.isRead ? 0.6 : 1" (click)="openNotif(n)">
+                  <strong>{{ n.title }}</strong>@if (n.body) { <span class="small muted"> — {{ n.body }}</span> }<div class="small muted">{{ n.createdAt | date:'short' }}</div>
+                </button>
+              } @empty { <p class="muted">لا توجد إشعارات</p> }
+            </div>
+            <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="readAll()">تعليم الكل كمقروء</button></div>
+          </div>
+        </div>
+      }
     </div>
 
     <nav class="bottomnav">

@@ -16,6 +16,9 @@ import { TeamsComponent } from './pages/teams/teams';
 import { AuditComponent } from './pages/audit/audit';
 import { VendorHomeComponent } from './pages/vendor-home/vendor-home';
 import { InventoryComponent } from './pages/inventory/inventory';
+import { TicketsComponent } from './pages/tickets/tickets';
+import { VendorClientsComponent } from './pages/vendor-clients/vendor-clients';
+import { VendorTicketsComponent } from './pages/vendor-tickets/vendor-tickets';
 import { roleGuard } from './services/role.guard';
 
 const hospitalStaff = { roles: ['Admin', 'Engineer'] };
@@ -37,6 +40,9 @@ export const routes: Routes = [
   { path: 'teams', component: TeamsComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement', 'TeamLead'] } },
   { path: 'audit', component: AuditComponent, canActivate: [roleGuard], data: { roles: ['Admin', 'VendorIT', 'VendorManagement'] } },
   { path: 'inventory', component: InventoryComponent, canActivate: [roleGuard], data: { roles: ['VendorInventory', 'VendorIT', 'VendorManagement', 'TeamLead', 'FieldEngineer'] } },
+  { path: 'tickets', component: TicketsComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement', 'TeamLead', 'FieldEngineer'] } },
+  { path: 'vendor-clients', component: VendorClientsComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement'] } },
+  { path: 'vendor-tickets', component: VendorTicketsComponent, canActivate: [roleGuard], data: hospitalStaff },
   { path: 'vendor-home', component: VendorHomeComponent, canActivate: [roleGuard], data: { roles: ['VendorInventory', 'FieldEngineer'] } },
   { path: 'organizations', component: OrganizationsComponent, canActivate: [roleGuard], data: { roles: ['SuperAdmin'] } }
 ];

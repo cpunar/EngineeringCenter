@@ -19,7 +19,9 @@ public class PartRequestsController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly InventoryService _stock;
-    public PartRequestsController(AppDbContext db, InventoryService stock) { _db = db; _stock = stock; }
+    private readonly TicketService _tickets;
+    private readonly Application.Tenancy.ITenantProvider _tenant;
+    public PartRequestsController(AppDbContext db, InventoryService stock, TicketService tickets, Application.Tenancy.ITenantProvider tenant) { _db = db; _stock = stock; _tickets = tickets; _tenant = tenant; }
     private string? Me => User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
     private bool IsEngineer => User.IsInRole("FieldEngineer");
 
@@ -54,6 +56,7 @@ public class PartRequestsController : ControllerBase
             _db.PurchaseRequests.Add(new PurchaseRequest { PartId = part.Id, Quantity = dto.Quantity - onHand, PartRequestId = req.Id, CreatedByUsername = Me, Note = $"طلب قطعة غير متوفرة للتذكرة {dto.TicketNumber}" });
             await _stock.NotifyInventoryAsync($"قطعة غير متوفرة: {part.Name}", $"المطلوب {dto.Quantity} والمتوفر {onHand}");
             _db.Audit(Me, "partrequest.outofstock", nameof(PartRequest), req.Id, $"part={part.PartNumber}; qty={dto.Quantity}; onHand={onHand}");
+            await _tickets.OnPartUnavailableAsync(dto.TicketNumber, _tenant.OrganizationId!.Value, Me);   // the ticket waits for the part
             await _db.SaveChangesAsync();
         }
         else
@@ -79,6 +82,7 @@ public class PartRequestsController : ControllerBase
         if (error != null) return BadRequest(error);
         req.Status = PartRequestStatus.Issued; req.DecidedByUsername = Me; req.DecidedAt = DateTime.UtcNow; req.DecisionNote = dto.Note;
         _db.Audit(Me, "partrequest.issue", nameof(PartRequest), req.Id, $"part={req.Part.PartNumber}; qty={req.Quantity}; to={req.RequestedByUsername}");
+        await _tickets.OnPartIssuedAsync(req.TicketNumber, _tenant.OrganizationId!.Value, Me);
         await _db.SaveChangesAsync();
         return Ok();
     }

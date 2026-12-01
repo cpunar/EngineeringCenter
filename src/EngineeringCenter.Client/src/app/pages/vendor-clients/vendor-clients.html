@@ -1,0 +1,96 @@
+<div class="page-head">
+  <div><h1>العملاء وإعدادات الصيانة</h1><p class="muted small">العملاء وقواعد التفعيل وأنواع العمل وساعات العمل</p></div>
+</div>
+<div class="tabs">
+  <button class="tab" [class.active]="tab === 'clients'" type="button" (click)="tab = 'clients'">العملاء</button>
+  <button class="tab" [class.active]="tab === 'jobs'" type="button" (click)="tab = 'jobs'">أنواع العمل</button>
+  <button class="tab" [class.active]="tab === 'hours'" type="button" (click)="tab = 'hours'">ساعات العمل</button>
+</div>
+
+@if (tab === 'clients') {
+  <div class="actions" style="margin-bottom:10px"><button class="btn btn-primary" type="button" (click)="newClient()">+ عميل جديد</button><button class="btn btn-ghost" type="button" (click)="openRedeem()">ربط مستشفى برمز دعوة</button></div>
+  <div class="grid grid-2">
+    @for (c of clients; track c.id) {
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px"><h3>{{ c.name }}</h3><span [class]="'badge badge-' + (c.isActive ? 'success' : 'neutral')">{{ c.isActive ? 'فعّال' : 'موقوف' }}</span></div>
+        <p class="small muted">{{ kindText[c.kind] }}@if (c.linked) { · مرتبط بمنصة {{ c.hospitalName }} }</p>
+        <p class="small">قاعدة التفعيل: <strong>{{ ruleText[c.rule] }}</strong>@if (c.rule === 1) { (تنتهي بعد {{ c.letterExpiryDays }} يومًا) }</p>
+        @if (!c.firstTicketConfirmed) { <p class="small muted">أول تذكرة تحتاج تأكيدًا لمرة واحدة</p> }
+        <div class="actions" style="margin-top:8px"><button class="btn btn-ghost btn-sm" type="button" (click)="editClient(c)">تعديل</button>
+          @if (c.linked) { <button class="btn btn-danger btn-sm" type="button" (click)="unlink(c)">إنهاء الربط</button> }</div>
+      </div>
+    } @empty { <div class="card empty">لا يوجد عملاء</div> }
+  </div>
+}
+
+@if (tab === 'jobs') {
+  <div class="actions" style="margin-bottom:10px"><button class="btn btn-primary" type="button" (click)="newJob()">+ نوع عمل</button></div>
+  @for (j of jobs; track j.id) {
+    <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center">
+      <div><strong>{{ j.name }}</strong> <span class="small muted">· المدة {{ j.timeLimitMinutes / 60 }} ساعة عمل</span>@if (!j.isActive) { <span class="badge badge-neutral">موقوف</span> }</div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="editJob(j)">تعديل</button>
+    </div>
+  } @empty { <div class="card empty">أضف نوع عمل واحدًا على الأقل لتحديد مهلة التذاكر</div> }
+}
+
+@if (tab === 'hours') {
+  <div class="card">
+    <p class="small muted">يحسب موعد التأخير بساعات العمل فقط، ويتوقف أثناء انتظار قطعة أو انتظار العميل. التغيير يسري على التذاكر الجديدة.</p>
+    <div class="grid grid-2">
+      <div class="field"><label class="lbl">بداية العمل</label><input class="input" type="time" [(ngModel)]="hours.start" [disabled]="!canHours" /></div>
+      <div class="field"><label class="lbl">نهاية العمل</label><input class="input" type="time" [(ngModel)]="hours.end" [disabled]="!canHours" /></div>
+    </div>
+    <div class="field"><label class="lbl">فرق التوقيت عن UTC (بالساعات)</label><input class="input" type="number" step="0.5" [(ngModel)]="hours.offsetHours" [disabled]="!canHours" /></div>
+    <h3 style="margin:8px 0 4px">أيام العمل</h3>
+    @for (d of dayNames; track $index) { <label class="switch"><span>{{ d }}</span><input type="checkbox" [checked]="hasDay($index)" (change)="toggleDay($index)" [disabled]="!canHours" /></label> }
+    @if (canHours) { <button class="btn btn-primary" style="margin-top:10px" type="button" (click)="saveHours()">حفظ</button> } @else { <p class="hint">يغيّرها مسؤول تقنية المعلومات.</p> }
+  </div>
+}
+
+@if (editing) {
+  <div class="backdrop" (click)="editing = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ editing.id ? 'تعديل عميل' : 'عميل جديد' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="editing = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><label class="lbl">الاسم *</label><input class="input" [(ngModel)]="editing.name" /></div>
+        <div class="field"><label class="lbl">قاعدة التفعيل</label><select class="input" [(ngModel)]="editing.activationRule">@for (r of ruleText; track $index) { <option [ngValue]="$index">{{ r }}</option> }</select>
+          <p class="hint">التغيير يسري على التذاكر الجديدة فقط، ويُسجَّل في سجل التدقيق.</p></div>
+        @if (+editing.activationRule === 1) { <div class="field"><label class="lbl">مهلة وصول الخطاب (أيام)</label><input class="input" type="number" min="1" [(ngModel)]="editing.letterExpiryDays" /></div> }
+        <div class="field"><label class="lbl">نوع العمل الافتراضي</label><select class="input" [(ngModel)]="editing.defaultJobTypeId"><option [ngValue]="null">-- أول نوع متاح --</option>@for (j of jobs; track j.id) { <option [ngValue]="j.id">{{ j.name }}</option> }</select></div>
+        <div class="field"><label class="lbl">ملاحظات</label><input class="input" [(ngModel)]="editing.notes" /></div>
+        @if (editing.id) { <label class="switch"><span>فعّال</span><input type="checkbox" [(ngModel)]="editing.isActive" /></label> }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="editing = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="saveClient()" [disabled]="!editing.name?.trim()">حفظ</button></div>
+    </div>
+  </div>
+}
+
+@if (jobEdit) {
+  <div class="backdrop" (click)="jobEdit = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ jobEdit.id ? 'تعديل نوع عمل' : 'نوع عمل جديد' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="jobEdit = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><label class="lbl">الاسم *</label><input class="input" [(ngModel)]="jobEdit.name" /></div>
+        <div class="field"><label class="lbl">المهلة (ساعات عمل) *</label><input class="input" type="number" min="0.5" step="0.5" [(ngModel)]="jobEdit.hours" /></div>
+        @if (jobEdit.id) { <label class="switch"><span>فعّال</span><input type="checkbox" [(ngModel)]="jobEdit.isActive" /></label> }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="jobEdit = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="saveJob()">حفظ</button></div>
+    </div>
+  </div>
+}
+
+@if (redeem) {
+  <div class="backdrop" (click)="redeem = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>ربط مستشفى</h2><button class="btn btn-ghost btn-sm" type="button" (click)="redeem = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <p class="small muted">يعطيك المستشفى رمز دعوة من صفحة «الصيانة الخارجية». قبولك له يكمل موافقة الطرفين.</p>
+        <div class="field"><label class="lbl">رمز الدعوة *</label><input class="input" [(ngModel)]="redeem.code" placeholder="XXXXXXXX-XXXX" /></div>
+        <div class="field"><label class="lbl">اربطه بعميل موجود</label><select class="input" [(ngModel)]="redeem.vendorClientId"><option [ngValue]="null">-- عميل جديد --</option>@for (c of clients; track c.id) { @if (!c.linked) { <option [ngValue]="c.id">{{ c.name }}</option> } }</select></div>
+        @if (!redeem.vendorClientId) { <div class="field"><label class="lbl">اسم العميل الجديد (اختياري)</label><input class="input" [(ngModel)]="redeem.newClientName" /></div> }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="redeem = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="doRedeem()" [disabled]="!redeem.code?.trim()">ربط</button></div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }
