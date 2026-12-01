@@ -8,6 +8,7 @@ export const session = {
   // Admin (hospital) or VendorIT (vendor): runs the organization
   get isOrgAdmin(): boolean { return this.role === 'Admin' || this.role === 'VendorIT'; },
   // hospital staff who work with devices (not technicians)
+  get isVendor(): boolean { return this.orgType === 'Vendor'; },
   get isHospitalStaff(): boolean { return this.isAdmin || this.isEngineer; },
   get perms(): string[] {
     try { return JSON.parse(localStorage.getItem('perms') ?? '[]'); } catch { return []; }
@@ -18,6 +19,8 @@ export const session = {
     if (this.role === 'SuperAdmin') return '/organizations';
     if (this.isTechnician) return '/my-devices';
     if (this.role === 'VendorIT') return '/admin';
+    if (this.role === 'VendorManagement' || this.role === 'TeamLead') return '/teams';
+    if (this.orgType === 'Vendor') return '/vendor-home';
     return '/dashboard';
   }
 };

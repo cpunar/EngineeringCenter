@@ -1,0 +1,26 @@
+<div class="page-head"><div><h1>سجل التدقيق</h1><p class="muted small">كل تغيير مهم: من فعله ومتى</p></div></div>
+<div class="toolbar">
+  <select class="input" style="max-width:200px" [(ngModel)]="entityType" (change)="search()">
+    <option value="">كل الأنواع</option><option value="User">المستخدمون</option><option value="Team">الفرق</option><option value="Device">الأجهزة</option><option value="FaultReport">البلاغات</option>
+  </select>
+  <input class="input grow" type="search" placeholder="اسم المستخدم الذي نفّذ التغيير" [(ngModel)]="actor" (keyup.enter)="search()" />
+  <button class="btn btn-primary" type="button" (click)="search()">بحث</button>
+</div>
+@if (!loaded) { <div class="empty">جاري التحميل…</div> }
+@else if (items.length === 0) { <div class="card empty">لا توجد سجلات</div> }
+@else {
+  <div class="card only-desktop table-wrap">
+    <table class="tbl"><thead><tr><th>الوقت</th><th>المنفّذ</th><th>الإجراء</th><th>النوع</th><th>المعرّف</th><th>التفاصيل</th></tr></thead>
+      <tbody>@for (a of items; track a.id) {
+        <tr><td class="ltr small">{{ (a.at + '').slice(0, 16).replace('T', ' ') }}</td><td class="ltr">{{ a.actorUsername }}</td><td><span class="badge badge-info ltr">{{ a.action }}</span></td>
+          <td>{{ a.entityType }}</td><td class="ltr">{{ a.entityId }}</td><td class="small muted">{{ a.details }}</td></tr>
+      }</tbody></table>
+  </div>
+  <div class="only-mobile">
+    @for (a of items; track a.id) {
+      <div class="list-card"><div class="top"><span class="badge badge-info ltr">{{ a.action }}</span><span class="small muted ltr">{{ (a.at + '').slice(0, 16).replace('T', ' ') }}</span></div>
+        <div class="small">{{ a.entityType }} <span class="ltr">{{ a.entityId }}</span> · <span class="ltr">{{ a.actorUsername }}</span></div><div class="sub">{{ a.details }}</div></div>
+    }
+  </div>
+  <div class="pager"><button class="btn btn-ghost" type="button" (click)="go(-1)" [disabled]="page === 1">السابق</button><span class="muted small">صفحة {{ page }} من {{ pages }}</span><button class="btn btn-ghost" type="button" (click)="go(1)" [disabled]="page >= pages">التالي</button></div>
+}

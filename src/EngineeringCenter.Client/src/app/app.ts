@@ -34,10 +34,14 @@ export class App implements OnInit {
     if (session.isTechnician) {
       return [{ path: '/my-devices', label: 'أجهزتي', icon: '🛠️' }];
     }
-    if (this.role === 'VendorIT') {
-      return [{ path: '/admin', label: 'الإدارة', icon: '⚙️' }];
+    if (session.isVendor) {
+      const v: NavItem[] = [];
+      if (this.role === 'VendorIT') v.push({ path: '/admin', label: 'المستخدمون', icon: '👥' });
+      if (['VendorIT', 'VendorManagement', 'TeamLead'].includes(this.role)) v.push({ path: '/teams', label: 'الفرق', icon: '🧑‍🔧' });
+      if (['VendorIT', 'VendorManagement'].includes(this.role)) v.push({ path: '/audit', label: 'سجل التدقيق', icon: '🧾' });
+      if (v.length === 0) v.push({ path: '/vendor-home', label: 'الرئيسية', icon: '🏠' });
+      return v;
     }
-    if (!session.isHospitalStaff) return [];   // other vendor roles: their screens come later
     const items: NavItem[] = [
       { path: '/dashboard', label: 'الرئيسية', icon: '📊' },
       { path: '/devices', label: 'الأجهزة', icon: '🩺' },
@@ -48,7 +52,10 @@ export class App implements OnInit {
     ];
     if (session.has('overview')) items.push({ path: '/contracts', label: 'العقود', icon: '📑' });
     if (session.has('store')) items.push({ path: '/store', label: 'مخزن الكهنة', icon: '📦' });
-    if (session.isOrgAdmin) items.push({ path: '/admin', label: 'الإدارة', icon: '⚙️' });
+    if (session.isOrgAdmin) {
+      items.push({ path: '/admin', label: 'الإدارة', icon: '⚙️' });
+      items.push({ path: '/audit', label: 'سجل التدقيق', icon: '🧾' });
+    }
     return items;
   }
 

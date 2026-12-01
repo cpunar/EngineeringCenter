@@ -2,10 +2,12 @@
 
 <div class="tabs">
   <button class="tab" [class.active]="activeTab === 'users'" type="button" (click)="setTab('users')">👥 المستخدمون</button>
-  <button class="tab" [class.active]="activeTab === 'departments'" type="button" (click)="setTab('departments')">🏥 الأقسام</button>
-  <button class="tab" [class.active]="activeTab === 'types'" type="button" (click)="setTab('types')">⚙️ الأنواع</button>
-  <button class="tab" [class.active]="activeTab === 'brands'" type="button" (click)="setTab('brands')">🏷️ الماركات</button>
-  <button class="tab" [class.active]="activeTab === 'import'" type="button" (click)="setTab('import')">📁 استيراد</button>
+  @if (!isVendor) {
+    <button class="tab" [class.active]="activeTab === 'departments'" type="button" (click)="setTab('departments')">🏥 الأقسام</button>
+    <button class="tab" [class.active]="activeTab === 'types'" type="button" (click)="setTab('types')">⚙️ الأنواع</button>
+    <button class="tab" [class.active]="activeTab === 'brands'" type="button" (click)="setTab('brands')">🏷️ الماركات</button>
+    <button class="tab" [class.active]="activeTab === 'import'" type="button" (click)="setTab('import')">📁 استيراد</button>
+  }
 </div>
 
 @if (activeTab === 'import') {

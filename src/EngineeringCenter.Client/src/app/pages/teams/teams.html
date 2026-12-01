@@ -1,0 +1,49 @@
+<div class="page-head">
+  <div><h1>الفرق الميدانية</h1><p class="muted small">فرق المهندسين وقادتها</p></div>
+  @if (canEdit) { <button class="btn btn-primary" type="button" (click)="openNew()">+ فريق جديد</button> }
+</div>
+
+@if (!loaded) { <div class="empty">جاري التحميل…</div> }
+@else if (teams.length === 0) { <div class="card empty">لا توجد فرق بعد</div> }
+@else {
+  <div class="grid grid-2">
+    @for (t of teams; track t.id) {
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px"><h3>{{ t.name }}</h3>
+          <span [class]="'badge badge-' + (t.isActive ? 'success' : 'neutral')">{{ t.isActive ? 'فعّال' : 'موقوف' }}</span></div>
+        <p class="small muted" style="margin:4px 0">القائد: {{ t.leadName || '—' }} · {{ t.members.length }} عضو</p>
+        <div class="actions" style="margin-top:10px">
+          <button class="btn btn-ghost btn-sm" type="button" (click)="open = open?.id === t.id ? null : t">{{ open?.id === t.id ? 'إخفاء الأعضاء' : 'الأعضاء' }}</button>
+          @if (canEdit) {
+            <button class="btn btn-ghost btn-sm" type="button" (click)="openEdit(t)">تعديل</button>
+            <button class="btn btn-danger btn-sm" type="button" (click)="remove(t)">حذف</button>
+          }
+        </div>
+        @if (open?.id === t.id) {
+          @for (m of t.members; track m.userId) { <div class="doc-row"><span>{{ m.name }}</span><span class="badge badge-neutral">{{ roleLabel(m.role) }}</span></div> }
+          @empty { <p class="muted small">لا يوجد أعضاء</p> }
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (editing) {
+  <div class="backdrop" (click)="editing = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>{{ editing.id ? 'تعديل فريق' : 'فريق جديد' }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="editing = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><label class="lbl">اسم الفريق *</label><input class="input" [(ngModel)]="editing.name" /></div>
+        <div class="field"><label class="lbl">قائد الفريق</label>
+          <select class="input" [(ngModel)]="editing.leadUserId"><option [ngValue]="null">-- بدون --</option>@for (p of people; track p.id) { <option [ngValue]="p.id">{{ p.fullName || p.username }}</option> }</select></div>
+        <label class="switch"><span>الفريق فعّال</span><input type="checkbox" [(ngModel)]="editing.isActive" /></label>
+        <h3 style="margin:12px 0 4px">الأعضاء</h3>
+        @for (p of people; track p.id) {
+          <label class="switch"><span>{{ p.fullName || p.username }}<small>{{ roleLabel(p.role) }}</small></span><input type="checkbox" [checked]="editing.memberIds.includes(p.id)" (change)="toggle(p.id)" /></label>
+        } @empty { <p class="hint">أضف مهندسين ميدانيين أو قادة فرق من صفحة الإدارة أولًا.</p> }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="editing = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="save()" [disabled]="!editing.name?.trim()">حفظ</button></div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

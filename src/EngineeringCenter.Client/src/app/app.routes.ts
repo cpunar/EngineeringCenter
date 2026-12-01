@@ -12,6 +12,9 @@ import { StoreComponent } from './pages/store/store';
 import { MyDevicesComponent } from './pages/my-devices/my-devices';
 import { FaultReportsComponent } from './pages/fault-reports/fault-reports';
 import { TechniciansComponent } from './pages/technicians/technicians';
+import { TeamsComponent } from './pages/teams/teams';
+import { AuditComponent } from './pages/audit/audit';
+import { VendorHomeComponent } from './pages/vendor-home/vendor-home';
 import { roleGuard } from './services/role.guard';
 
 const hospitalStaff = { roles: ['Admin', 'Engineer'] };
@@ -30,5 +33,8 @@ export const routes: Routes = [
   { path: 'fault-reports', component: FaultReportsComponent, canActivate: [roleGuard], data: hospitalStaff },
   { path: 'my-devices', component: MyDevicesComponent, canActivate: [roleGuard], data: { roles: ['DepartmentTechnician'] } },
   { path: 'admin', component: AdminComponent, canActivate: [roleGuard], data: { roles: ['Admin', 'VendorIT'] } },
+  { path: 'teams', component: TeamsComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement', 'TeamLead'] } },
+  { path: 'audit', component: AuditComponent, canActivate: [roleGuard], data: { roles: ['Admin', 'VendorIT', 'VendorManagement'] } },
+  { path: 'vendor-home', component: VendorHomeComponent, canActivate: [roleGuard], data: { roles: ['VendorInventory', 'FieldEngineer'] } },
   { path: 'organizations', component: OrganizationsComponent, canActivate: [roleGuard], data: { roles: ['SuperAdmin'] } }
 ];
