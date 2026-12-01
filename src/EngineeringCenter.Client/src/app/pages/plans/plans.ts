@@ -5,11 +5,12 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { API } from '../../api';
 import { session } from '../../services/session';
+import { OcrScanComponent } from '../../shared/ocr-scan';
 
 @Component({
   selector: 'app-plans',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [FormsModule, DatePipe, RouterLink, OcrScanComponent],
   templateUrl: './plans.html'
 })
 export class PlansComponent implements OnInit {
@@ -52,6 +53,10 @@ export class PlansComponent implements OnInit {
       deviceLocation: e.deviceLocation, intervalMonths: +e.intervalMonths, nextDueDate: e.nextDueDate, reminderLeadDays: +e.reminderLeadDays, notes: e.notes, isActive: e.isActive };
     const req = e.id ? this.http.put(`${API}/maintenance-plans/${e.id}`, body) : this.http.post(`${API}/maintenance-plans`, body);
     req.subscribe({ next: () => { this.editing = null; this.notify('تم الحفظ'); this.load(); }, error: er => this.notify(this.err(er, 'تعذر الحفظ')) });
+  }
+  scanned(v: { model: string; serial: string }) {
+    if (v.model) this.editing.deviceDescription = v.model;
+    if (v.serial) this.editing.deviceSerial = v.serial;
   }
   openVisit(p: any) {
     this.http.post<any>(`${API}/maintenance-plans/${p.id}/open-visit`, {}).subscribe({

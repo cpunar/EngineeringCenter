@@ -218,7 +218,7 @@
             @for (dt of docTypes; track dt.id ?? dt.nameAr) {
               @if (documentType === dt.nameAr && dt.instructions) { <div class="hint"><strong>التعليمات:</strong> {{ dt.instructions }}</div> }
             }
-            <div class="field"><input id="docFile" type="file" class="input" (change)="onFileSelected($event)" /></div>
+            <div class="field"><input id="docFile" type="file" class="input" accept="image/*,.pdf,.doc,.docx,.xlsx" (change)="onFileSelected($event)" /></div>
             <button class="btn btn-primary" type="button" (click)="uploadFile()" [disabled]="!selectedFile || !documentType">رفع</button>
           </div>
         </div>
@@ -252,6 +252,7 @@
             <input class="input ltr" list="brandsList" [(ngModel)]="newDevice.brandName" />
             <datalist id="brandsList">@for (b of brands; track b.id) { <option [value]="b.name"></option> }</datalist>
           </div>
+          <div class="field"><app-ocr-scan (confirmed)="scanned($event)" /></div>
           <div class="field"><label class="lbl">الموديل</label><input class="input ltr" [(ngModel)]="newDevice.model" /></div>
           <div class="field"><label class="lbl">السيريال</label><input class="input ltr" [(ngModel)]="newDevice.serial" /></div>
           <div class="field"><label class="lbl">الحالة</label>

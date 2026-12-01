@@ -1,0 +1,10 @@
+{
+  "name": "مركز الهندسة الطبية",
+  "short_name": "الهندسة الطبية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0e7490"
+}

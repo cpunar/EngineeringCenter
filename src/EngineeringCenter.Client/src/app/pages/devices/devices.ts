@@ -4,12 +4,13 @@ import { session } from '../../services/session';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { API, HOST } from '../../api';
+import { OcrScanComponent } from '../../shared/ocr-scan';
 import { Device, PaginatedResult } from '../../models/device.model';
 
 @Component({
   selector: 'app-devices',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, OcrScanComponent],
   templateUrl: './devices.html',
   styleUrl: './devices.css'
 })
@@ -69,6 +70,10 @@ export class DevicesComponent implements OnInit {
   isAddDeviceModalOpen = false;
   companies: any[] = []; 
   newDevice: any = this.emptyDevice();
+  scanned(v: { model: string; serial: string }) {      // values the person confirmed after scanning the nameplate
+    if (v.model) this.newDevice.model = v.model;
+    if (v.serial) this.newDevice.serial = v.serial;
+  }
 
   stateOptions = [
     { v: 0, l: 'في الخدمة' }, { v: 1, l: 'عطلان' }, { v: 2, l: 'تحت التقييم' },

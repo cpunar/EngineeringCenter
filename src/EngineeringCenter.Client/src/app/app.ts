@@ -7,6 +7,7 @@ import { DatePipe } from '@angular/common';
 import { AuthService } from './services/auth.services';
 import { ThemeService } from './services/theme.service';
 import { session, roleLabel } from './services/session';
+import { OfflineService } from './services/offline.service';
 
 interface NavItem { path: string; label: string; icon: string; }
 
@@ -21,6 +22,7 @@ export class App implements OnInit {
   private auth = inject(AuthService);
   private http = inject(HttpClient);
   private router = inject(Router);
+  offline = inject(OfflineService);
   unread = 0;
   notifOpen = false;
   notifs: any[] = [];

@@ -22,7 +22,24 @@
           <button class="btn btn-ghost btn-sm" type="button" (click)="logout()">تسجيل الخروج</button>
         </div>
       </header>
-      <main class="content"><router-outlet /></main>
+      <main class="content">
+        @if (!offline.online() || offline.queue().length) {
+          <div class="offline-bar" role="status">
+            <div class="row">
+              <span>@if (!offline.online()) { لا يوجد اتصال. يمكنك متابعة العمل، وستُرسل التغييرات تلقائيًا عند عودته. } @else { تغييرات محفوظة على الجهاز بانتظار الإرسال. }
+                @if (offline.queue().length) { ({{ offline.queue().length }}) }</span>
+              @if (offline.online() && offline.queue().length) { <button class="btn btn-ghost btn-sm" type="button" (click)="offline.flush()" [disabled]="offline.flushing()">إرسال الآن</button> }
+            </div>
+            @for (q of offline.queue(); track q.id) {
+              @if (q.error) {
+                <div class="row err"><span>{{ q.label }}: {{ q.error }}</span>
+                  <span class="actions"><button class="btn btn-ghost btn-sm" type="button" (click)="offline.retry(q.id)">إعادة</button><button class="btn btn-danger btn-sm" type="button" (click)="offline.discard(q.id)">حذف</button></span></div>
+              }
+            }
+          </div>
+        }
+        <router-outlet />
+      </main>
       @if (notifOpen) {
         <div class="backdrop" (click)="notifOpen = false">
           <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
