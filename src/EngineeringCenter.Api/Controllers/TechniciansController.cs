@@ -47,7 +47,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpGet("device/{deviceId:int}")]
         public async Task<IActionResult> GetForDevice(int deviceId)
         {
-            var device = await ManageableDevices().Where(d => d.Id == deviceId).Select(d => d.Id).FirstOrDefaultAsync();
+            var device = await (await ManageableDevicesAsync()).Where(d => d.Id == deviceId).Select(d => d.Id).FirstOrDefaultAsync();
             if (device == 0) return NotFound("Device not found in your departments.");
 
             var rows = await _context.DeviceTechnicianAssignments.Where(a => a.DeviceId == deviceId)
@@ -59,7 +59,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpPut("device/{deviceId:int}")]
         public async Task<IActionResult> SetForDevice(int deviceId, [FromBody] SetDeviceTechniciansRequest dto)
         {
-            if (!await ManageableDevices().AnyAsync(d => d.Id == deviceId)) return NotFound("Device not found in your departments.");
+            if (!await (await ManageableDevicesAsync()).AnyAsync(d => d.Id == deviceId)) return NotFound("Device not found in your departments.");
             var error = await _assignments.SetForDeviceAsync(deviceId, dto.TechnicianIds, Me);
             if (error != null) return BadRequest(error);
             await _context.SaveChangesAsync();   // assignments + audit rows in one save
@@ -69,7 +69,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpGet("{technicianId:int}/devices")]
         public async Task<IActionResult> GetDevices(int technicianId)
         {
-            var devices = await ManageableDevices()
+            var devices = await (await ManageableDevicesAsync())
                 .Where(d => _context.DeviceTechnicianAssignments.Any(a => a.DeviceId == d.Id && a.TechnicianUserId == technicianId && !a.IsOrphaned))
                 .OrderBy(d => d.InternalId)
                 .Select(d => new { d.Id, d.InternalId, Name = d.DeviceType.NameAr + " " + d.Brand.Name + " " + d.Model })
@@ -91,7 +91,7 @@ namespace EngineeringCenter.Api.Controllers
         [HttpGet("needs-technician")]
         public async Task<IActionResult> NeedsTechnician()
         {
-            var devices = await ManageableDevices()
+            var devices = await (await ManageableDevicesAsync())
                 .Where(d => _context.DeviceTechnicianAssignments.Any(a => a.DeviceId == d.Id && a.IsOrphaned) &&
                             !_context.DeviceTechnicianAssignments.Any(a => a.DeviceId == d.Id && !a.IsOrphaned))
                 .OrderBy(d => d.InternalId)
@@ -102,9 +102,9 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         // Devices in the caller's own departments (Admin: all).
-        private IQueryable<EngineeringCenter.Application.Entities.Device> ManageableDevices()
+        private async Task<IQueryable<EngineeringCenter.Application.Entities.Device>> ManageableDevicesAsync()
         {
-            var manageable = AccessRules.ManageableDepartmentIdsAsync(_context, User).GetAwaiter().GetResult();
+            var manageable = await AccessRules.ManageableDepartmentIdsAsync(_context, User);
             var q = _context.Devices.AsQueryable();
             return manageable == null ? q : q.Where(d => manageable.Contains(d.DepartmentId));
         }

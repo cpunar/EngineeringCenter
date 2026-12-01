@@ -1,9 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { API } from './api';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from './services/auth.services';
 import { ThemeService } from './services/theme.service';
-import { session } from './services/session';
+import { session, roleLabel } from './services/session';
 
 interface NavItem { path: string; label: string; icon: string; }
 
@@ -14,8 +16,10 @@ interface NavItem { path: string; label: string; icon: string; }
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App {
+export class App implements OnInit {
   private auth = inject(AuthService);
+  private http = inject(HttpClient);
+  unread = 0;
   theme = inject(ThemeService);
   loggedIn$ = this.auth.isLoggedIn();
 
@@ -27,16 +31,37 @@ export class App {
     if (this.role === 'SuperAdmin') {
       return [{ path: '/organizations', label: 'المؤسسات', icon: '🏢' }];
     }
+    if (session.isTechnician) {
+      return [{ path: '/my-devices', label: 'أجهزتي', icon: '🛠️' }];
+    }
+    if (this.role === 'VendorIT') {
+      return [{ path: '/admin', label: 'الإدارة', icon: '⚙️' }];
+    }
+    if (!session.isHospitalStaff) return [];   // other vendor roles: their screens come later
     const items: NavItem[] = [
       { path: '/dashboard', label: 'الرئيسية', icon: '📊' },
       { path: '/devices', label: 'الأجهزة', icon: '🩺' },
       { path: '/requests', label: 'الطلبات', icon: '📝' },
+      { path: '/fault-reports', label: 'البلاغات', icon: '🚨' },
+      { path: '/technicians', label: 'الفنيون', icon: '👷' },
       { path: '/companies', label: 'الشركات', icon: '🏭' }
     ];
     if (session.has('overview')) items.push({ path: '/contracts', label: 'العقود', icon: '📑' });
     if (session.has('store')) items.push({ path: '/store', label: 'مخزن الكهنة', icon: '📦' });
-    if (session.isAdmin) items.push({ path: '/admin', label: 'الإدارة', icon: '⚙️' });
+    if (session.isOrgAdmin) items.push({ path: '/admin', label: 'الإدارة', icon: '⚙️' });
     return items;
+  }
+
+  get showBell(): boolean { return session.isHospitalStaff; }
+  get roleName(): string { return roleLabel(this.role); }
+
+  ngOnInit() {
+    this.refreshUnread();
+    setInterval(() => this.refreshUnread(), 60000);
+  }
+  refreshUnread() {
+    if (!localStorage.getItem('token') || !this.showBell) { this.unread = 0; return; }
+    this.http.get<any>(`${API}/notifications/unread-count`).subscribe({ next: r => this.unread = r.count ?? r.Count ?? 0, error: () => {} });
   }
 
   logout() { this.auth.logout(); }

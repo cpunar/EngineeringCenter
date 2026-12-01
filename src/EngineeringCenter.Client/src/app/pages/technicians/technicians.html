@@ -1,0 +1,60 @@
+<div class="page-head"><div><h1>الفنيون المسؤولون</h1><p class="muted small">أسند أجهزة أقسامك إلى الفنيين، ويمكن لأكثر من فني مشاركة الجهاز نفسه</p></div></div>
+<div class="tabs">
+  <button class="tab" [class.active]="tab === 'technicians'" type="button" (click)="tab = 'technicians'">الفنيون<span class="n">{{ technicians.length }}</span></button>
+  <button class="tab" [class.active]="tab === 'needs'" type="button" (click)="tab = 'needs'">أجهزة تحتاج فنيًا<span class="n">{{ needs.length }}</span></button>
+</div>
+
+@if (tab === 'technicians') {
+  @if (!loaded) { <div class="empty">جاري التحميل…</div> }
+  @else if (technicians.length === 0) { <div class="card empty">لا يوجد فنيون. يضيفهم المدير من صفحة الإدارة.</div> }
+  @else {
+    <div class="grid grid-2">
+      @for (t of technicians; track t.id) {
+        <div class="card"><h3>{{ t.name }}</h3><p class="small muted ltr" style="margin:2px 0 8px">{{ t.username }}</p>
+          <p class="small" style="margin:0">{{ t.deviceCount }} جهاز</p>
+          <div class="actions" style="margin-top:10px"><button class="btn btn-primary btn-sm" type="button" (click)="open(t)">إدارة الأجهزة</button></div></div>
+      }
+    </div>
+  }
+} @else {
+  <p class="hint">هذه الأجهزة كان فنيها المسؤول معطّلًا. إلى أن تختار فنيًا جديدًا يتولاها مهندسو القسم.</p>
+  @for (d of needs; track d.id) {
+    <div class="card" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
+      <div><strong class="ltr">{{ d.internalId }}</strong> <span class="muted small">{{ d.name }}</span><div class="small muted">{{ d.departmentName }}</div></div>
+      <button class="btn btn-primary btn-sm" type="button" (click)="startFix(d)">اختيار فني</button>
+    </div>
+  } @empty { <div class="card empty">كل الأجهزة لها فنيون</div> }
+}
+
+@if (editing) {
+  <div class="backdrop" (click)="editing = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>أجهزة {{ editing.name }}</h2><button class="btn btn-ghost btn-sm" type="button" (click)="editing = null" aria-label="إغلاق">✕</button></div>
+      <div class="sheet-body">
+        <div class="field"><input class="input" type="search" placeholder="ابحث عن جهاز لإضافته…" [(ngModel)]="search" (input)="find()" /></div>
+        @for (d of results; track d.id) {
+          <div class="doc-row"><span class="small">{{ d.internalId }} · {{ d.deviceTypeName }} {{ d.brandName }} {{ d.model }}</span><button class="btn btn-ghost btn-sm" type="button" (click)="add(d)">+ إضافة</button></div>
+        }
+        <h3 style="margin:12px 0 6px">المسندة ({{ chosen.length }})</h3>
+        @for (c of chosen; track c.id) {
+          <div class="doc-row"><span class="small">{{ c.label }}</span><button class="btn btn-danger btn-sm" type="button" (click)="remove(c.id)">إزالة</button></div>
+        } @empty { <p class="muted small">لا توجد أجهزة</p> }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="editing = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving">حفظ</button></div>
+    </div>
+  </div>
+}
+@if (fixing) {
+  <div class="backdrop" (click)="fixing = null">
+    <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sheet-head"><h2>فني للجهاز <span class="ltr">{{ fixing.internalId }}</span></h2></div>
+      <div class="sheet-body">
+        @for (t of technicians; track t.id) {
+          <label class="switch"><span>{{ t.name }}</span><input type="checkbox" [checked]="fixTechIds.includes(t.id)" (change)="toggleFix(t.id)" /></label>
+        }
+      </div>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" (click)="fixing = null">إلغاء</button><button class="btn btn-primary" type="button" (click)="saveFix()" [disabled]="fixTechIds.length === 0">حفظ</button></div>
+    </div>
+  </div>
+}
+@if (toast) { <div class="toast" role="status">{{ toast }}</div> }

@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from './pages/login/login';
 import { DevicesComponent } from './pages/devices/devices';
-import { AuthGuard } from './services/auth.guard';
 import { AdminComponent } from './pages/admin/admin';
 import { DashboardComponent } from './pages/dashboard/dashboard';
 import { CompanyDetailsComponent } from './pages/company-details/company-details';
@@ -10,17 +9,26 @@ import { OrganizationsComponent } from './pages/organizations/organizations';
 import { ContractsComponent } from './pages/contracts/contracts';
 import { RequestsComponent } from './pages/requests/requests';
 import { StoreComponent } from './pages/store/store';
+import { MyDevicesComponent } from './pages/my-devices/my-devices';
+import { FaultReportsComponent } from './pages/fault-reports/fault-reports';
+import { TechniciansComponent } from './pages/technicians/technicians';
+import { roleGuard } from './services/role.guard';
+
+const hospitalStaff = { roles: ['Admin', 'Engineer'] };
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
-  { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard] },
-  { path: 'devices', component: DevicesComponent, canActivate: [AuthGuard] },
-  { path: 'requests', component: RequestsComponent, canActivate: [AuthGuard] },
-  { path: 'contracts', component: ContractsComponent, canActivate: [AuthGuard] },
-  { path: 'store', component: StoreComponent, canActivate: [AuthGuard] },
-  { path: 'admin', component: AdminComponent, canActivate: [AuthGuard] },
-  { path: 'companies', component: CompaniesComponent, canActivate: [AuthGuard] },
-  { path: 'organizations', component: OrganizationsComponent, canActivate: [AuthGuard] },
-  { path: 'company/:id', component: CompanyDetailsComponent, canActivate: [AuthGuard] }
+  { path: 'dashboard', component: DashboardComponent, canActivate: [roleGuard], data: hospitalStaff },
+  { path: 'devices', component: DevicesComponent, canActivate: [roleGuard], data: hospitalStaff },
+  { path: 'requests', component: RequestsComponent, canActivate: [roleGuard], data: hospitalStaff },
+  { path: 'contracts', component: ContractsComponent, canActivate: [roleGuard], data: hospitalStaff },
+  { path: 'store', component: StoreComponent, canActivate: [roleGuard], data: hospitalStaff },
+  { path: 'companies', component: CompaniesComponent, canActivate: [roleGuard], data: hospitalStaff },
+  { path: 'company/:id', component: CompanyDetailsComponent, canActivate: [roleGuard], data: hospitalStaff },
+  { path: 'technicians', component: TechniciansComponent, canActivate: [roleGuard], data: hospitalStaff },
+  { path: 'fault-reports', component: FaultReportsComponent, canActivate: [roleGuard], data: hospitalStaff },
+  { path: 'my-devices', component: MyDevicesComponent, canActivate: [roleGuard], data: { roles: ['DepartmentTechnician'] } },
+  { path: 'admin', component: AdminComponent, canActivate: [roleGuard], data: { roles: ['Admin', 'VendorIT'] } },
+  { path: 'organizations', component: OrganizationsComponent, canActivate: [roleGuard], data: { roles: ['SuperAdmin'] } }
 ];
