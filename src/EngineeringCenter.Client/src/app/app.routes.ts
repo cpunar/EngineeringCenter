@@ -45,6 +45,6 @@ export const routes: Routes = [
   { path: 'plans', component: PlansComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement', 'TeamLead'] } },
   { path: 'vendor-clients', component: VendorClientsComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement'] } },
   { path: 'vendor-tickets', component: VendorTicketsComponent, canActivate: [roleGuard], data: hospitalStaff },
-  { path: 'vendor-home', component: VendorHomeComponent, canActivate: [roleGuard], data: { roles: ['VendorInventory', 'FieldEngineer'] } },
+  { path: 'vendor-home', component: VendorHomeComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement', 'TeamLead', 'FieldEngineer', 'VendorInventory'] } },
   { path: 'organizations', component: OrganizationsComponent, canActivate: [roleGuard], data: { roles: ['SuperAdmin'] } }
 ];

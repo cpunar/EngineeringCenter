@@ -13,6 +13,10 @@
     @if (d.contracts) {
       <a class="card kpi" routerLink="/contracts" style="text-decoration:none;color:inherit"><span class="num">{{ d.contracts.active }}</span><span class="lbl">عقود سارية ({{ d.contracts.expiring }} تنتهي قريبًا)</span></a>
     }
+    @if (ext) {
+      <a class="card kpi" routerLink="/vendor-tickets" style="text-decoration:none;color:inherit"><span class="num">{{ ext.open }}</span><span class="lbl">طلبات صيانة خارجية مفتوحة</span></a>
+      <a class="card kpi danger" routerLink="/vendor-tickets" style="text-decoration:none;color:inherit"><span class="num">{{ ext.overdue + ext.lateVisits }}</span><span class="lbl">متأخرة لدى شركة الصيانة</span></a>
+    }
     @if (d.storeCount != null) { <a class="card kpi" routerLink="/store" style="text-decoration:none;color:inherit"><span class="num">{{ d.storeCount }}</span><span class="lbl">أصناف في المخزن</span></a> }
   </div>
 

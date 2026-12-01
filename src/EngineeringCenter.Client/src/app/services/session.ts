@@ -18,10 +18,7 @@ export const session = {
   get home(): string {
     if (this.role === 'SuperAdmin') return '/organizations';
     if (this.isTechnician) return '/my-devices';
-    if (this.role === 'VendorIT') return '/admin';
-    if (this.role === 'VendorManagement' || this.role === 'TeamLead' || this.role === 'FieldEngineer') return '/tickets';
-    if (this.role === 'VendorInventory') return '/inventory';
-    if (this.orgType === 'Vendor') return '/vendor-home';
+    if (this.orgType === 'Vendor') return '/vendor-home';   // every vendor role starts on its own dashboard
     return '/dashboard';
   }
 };

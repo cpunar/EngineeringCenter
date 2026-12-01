@@ -13,6 +13,7 @@ import { ChartComponent } from '../../shared/chart';
 export class DashboardComponent implements OnInit {
   private http = inject(HttpClient);
   d: any = null;
+  ext: any = null;      // summary of outside maintenance (only when a vendor is linked)
   failed = false;
 
   states = ['في الخدمة', 'عطلان', 'تحت التقييم', 'خارج المستشفى - صيانة', 'خارج الخدمة'];
@@ -22,6 +23,7 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit() {
     this.http.get<any>(`${API}/dashboard`).subscribe({ next: x => this.d = x, error: () => this.failed = true });
+    this.http.get<any>(`${API}/hospital-service/summary`).subscribe({ next: x => this.ext = x.linked > 0 ? x : null, error: () => {} });
   }
 
   names(a: any[]) { return (a ?? []).map(x => x.name ?? x.month); }

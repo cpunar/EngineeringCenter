@@ -25,6 +25,21 @@ public class HospitalServiceController : ControllerBase
     public HospitalServiceController(AppDbContext db, TicketService svc, ITenantProvider tenant) { _db = db; _svc = svc; _tenant = tenant; }
     private string? Me => User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
+    // Small summary for the hospital dashboard.
+    [HttpGet("summary")]
+    public async Task<IActionResult> Summary()
+    {
+        var me = _tenant.OrganizationId!.Value;
+        var q = await VisibleAsync(me);
+        var rows = await q.Select(t => new { t.Status, t.DueAt }).ToListAsync();
+        var now = DateTime.UtcNow;
+        var open = rows.Where(r => r.Status >= TicketStatus.Requested && r.Status <= TicketStatus.Installed).ToList();
+        var links = await _db.VendorHospitalLinks.CountAsync(l => l.HospitalOrganizationId == me && l.Status == LinkStatus.Active);
+        var today = DateOnly.FromDateTime(now);
+        var lateVisits = await _db.MaintenancePlans.IgnoreQueryFilters().CountAsync(p => p.IsActive && p.HospitalDeviceId != null && p.VendorClient.HospitalOrganizationId == me && p.NextDueDate < today);
+        return Ok(new { Linked = links, Open = open.Count, Overdue = open.Count(r => r.DueAt != null && now > r.DueAt), LateVisits = lateVisits });
+    }
+
     [HttpGet("vendors")]
     public async Task<IActionResult> Vendors()
     {

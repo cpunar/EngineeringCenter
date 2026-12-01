@@ -1,0 +1,54 @@
+<div class="page-head"><div><h1>أهلًا {{ name }}</h1><p class="muted small">{{ role }}</p></div></div>
+
+@if (failed) { <div class="card empty">تعذر تحميل البيانات</div> }
+@else if (!d) { <div class="empty">جاري التحميل…</div> }
+@else {
+  @if (stats) {
+    <div class="grid grid-kpi" style="margin-bottom:14px">
+      <a class="card kpi" routerLink="/tickets" style="text-decoration:none;color:inherit"><span class="num">{{ stats.open }}</span><span class="lbl">{{ isEngineer ? 'تذاكري المفتوحة' : 'تذاكر مفتوحة' }}</span></a>
+      <a class="card kpi danger" routerLink="/tickets" style="text-decoration:none;color:inherit"><span class="num">{{ stats.overdue }}</span><span class="lbl">متأخرة</span></a>
+      <div class="card kpi warn"><span class="num">{{ stats.waitingForPart }}</span><span class="lbl">بانتظار قطعة</span></div>
+      @if (!isEngineer) {
+        <div class="card kpi"><span class="num">{{ stats.unassigned }}</span><span class="lbl">بانتظار الإسناد</span></div>
+        <div class="card kpi warn"><span class="num">{{ stats.awaitingLetter + stats.awaitingApproval }}</span><span class="lbl">بانتظار خطاب أو موافقة</span></div>
+      }
+      <div class="card kpi success"><span class="num">{{ onTime }}</span><span class="lbl">الالتزام بالموعد (6 أشهر)</span></div>
+      <div class="card kpi info"><span class="num">{{ hours }}</span><span class="lbl">متوسط ساعات الإنجاز</span></div>
+    </div>
+    <div class="two-col">
+      <div class="card"><h3>التذاكر المفتوحة حسب الحالة</h3><app-chart type="doughnut" [labels]="statusLabels(stats.byStatus)" [data]="counts(stats.byStatus)" [colors]="statusCols(stats.byStatus)" /></div>
+      <div class="card"><h3>المغلقة شهريًا</h3><app-chart type="bar" [labels]="monthLabels(stats.closedPerMonth)" [data]="counts(stats.closedPerMonth)" /></div>
+      @if (!isEngineer) {
+        <div class="card"><h3>المفتوحة حسب العميل</h3><app-chart type="bar" [horizontal]="true" [labels]="names(stats.byClient)" [data]="counts(stats.byClient)" /></div>
+        <div class="card"><h3>عبء العمل حسب المهندس</h3><app-chart type="bar" [horizontal]="true" [labels]="names(stats.workload)" [data]="counts(stats.workload)" /></div>
+        <div class="card"><h3>حسب التغطية</h3><app-chart type="doughnut" [labels]="coverageLabels(stats.byCoverage)" [data]="counts(stats.byCoverage)" [colors]="coverageCols(stats.byCoverage)" /></div>
+      }
+    </div>
+  }
+
+  @if (d.periodic) {
+    <h2 style="margin:22px 0 10px">الصيانة الدورية</h2>
+    <div class="grid grid-kpi" style="margin-bottom:14px">
+      <a class="card kpi" routerLink="/plans" style="text-decoration:none;color:inherit"><span class="num">{{ d.periodic.active }}</span><span class="lbl">خطط فعّالة</span></a>
+      <a class="card kpi danger" routerLink="/plans" style="text-decoration:none;color:inherit"><span class="num">{{ d.periodic.late }}</span><span class="lbl">زيارات متأخرة</span></a>
+      <a class="card kpi warn" routerLink="/plans" style="text-decoration:none;color:inherit"><span class="num">{{ d.periodic.dueSoon }}</span><span class="lbl">خلال 30 يومًا</span></a>
+    </div>
+  }
+
+  @if (d.inventory) {
+    <h2 style="margin:22px 0 10px">المخزون</h2>
+    <div class="grid grid-kpi" style="margin-bottom:14px">
+      <a class="card kpi" routerLink="/inventory" style="text-decoration:none;color:inherit"><span class="num">{{ d.inventory.parts }}</span><span class="lbl">أصناف القطع</span></a>
+      <a class="card kpi danger" routerLink="/inventory" style="text-decoration:none;color:inherit"><span class="num">{{ d.inventory.lowCount }}</span><span class="lbl">تحت الحد الأدنى</span></a>
+      <a class="card kpi warn" routerLink="/inventory" style="text-decoration:none;color:inherit"><span class="num">{{ d.inventory.pendingRequests }}</span><span class="lbl">طلبات قطع بانتظار القرار</span></a>
+      <a class="card kpi danger" routerLink="/inventory" style="text-decoration:none;color:inherit"><span class="num">{{ d.inventory.outOfStockRequests }}</span><span class="lbl">طلبات غير متوفرة</span></a>
+      <a class="card kpi info" routerLink="/inventory" style="text-decoration:none;color:inherit"><span class="num">{{ d.inventory.openPurchases }}</span><span class="lbl">طلبات شراء مفتوحة</span></a>
+      <div class="card kpi"><span class="num">{{ d.inventory.faultyParts }}</span><span class="lbl">قطع تالفة لم تُتلف</span></div>
+    </div>
+    @if (d.inventory.low.length) {
+      <div class="card"><h3 style="margin-bottom:6px">أقرب القطع للنفاد</h3>
+        @for (p of d.inventory.low; track p.partNumber) { <div class="doc-row"><span>{{ p.name }} <span class="small muted">({{ p.partNumber }})</span></span><span class="badge badge-danger">{{ p.onHand }} / {{ p.minimumQuantity }}</span></div> }
+      </div>
+    }
+  }
+}
