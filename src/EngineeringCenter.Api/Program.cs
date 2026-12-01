@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantProvider, HttpTenantProvider>();
 builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.TechnicianAssignmentService>();
+builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.InventoryService>();
 
 // 1. Add database connection
 builder.Services.AddDbContext<AppDbContext>(options =>

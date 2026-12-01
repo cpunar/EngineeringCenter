@@ -39,6 +39,7 @@ export class App implements OnInit {
       if (this.role === 'VendorIT') v.push({ path: '/admin', label: 'المستخدمون', icon: '👥' });
       if (['VendorIT', 'VendorManagement', 'TeamLead'].includes(this.role)) v.push({ path: '/teams', label: 'الفرق', icon: '🧑‍🔧' });
       if (['VendorIT', 'VendorManagement'].includes(this.role)) v.push({ path: '/audit', label: 'سجل التدقيق', icon: '🧾' });
+      v.push({ path: '/inventory', label: 'المخزون', icon: '📦' });
       if (v.length === 0) v.push({ path: '/vendor-home', label: 'الرئيسية', icon: '🏠' });
       return v;
     }
@@ -59,7 +60,8 @@ export class App implements OnInit {
     return items;
   }
 
-  get showBell(): boolean { return session.isHospitalStaff; }
+  get showBell(): boolean { return session.isHospitalStaff || session.role === 'VendorInventory'; }
+  get bellPath(): string { return session.role === 'VendorInventory' ? '/inventory' : '/fault-reports'; }
   get roleName(): string { return roleLabel(this.role); }
 
   ngOnInit() {

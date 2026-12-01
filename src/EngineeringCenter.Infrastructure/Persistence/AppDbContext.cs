@@ -48,6 +48,12 @@ namespace EngineeringCenter.Infrastructure.Persistence
         public DbSet<DeviceTechnicianAssignment> DeviceTechnicianAssignments => Set<DeviceTechnicianAssignment>();
         public DbSet<FaultReport> FaultReports => Set<FaultReport>();
         public DbSet<Notification> Notifications => Set<Notification>();
+        public DbSet<Part> Parts => Set<Part>();
+        public DbSet<PartSerial> PartSerials => Set<PartSerial>();
+        public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+        public DbSet<FaultyPartRecord> FaultyPartRecords => Set<FaultyPartRecord>();
+        public DbSet<PartRequest> PartRequests => Set<PartRequest>();
+        public DbSet<PurchaseRequest> PurchaseRequests => Set<PurchaseRequest>();
 
         // Adds an audit row to the current unit of work. It is saved by the caller's own
         // SaveChanges, so the change and its audit row succeed or fail together.

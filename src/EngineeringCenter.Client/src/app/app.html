@@ -17,7 +17,7 @@
         <div class="brand-mobile"><span>🏥</span><span>{{ orgName || 'مركز الهندسة الطبية' }}</span></div>
         <div class="user">
           <span class="name small muted">{{ fullName }} · {{ roleName }}</span>
-          @if (showBell) { <a class="btn btn-ghost btn-sm theme-btn" routerLink="/fault-reports" aria-label="الإشعارات">🔔@if (unread > 0) { <span class="badge badge-danger" style="margin-inline-start:4px">{{ unread }}</span> }</a> }
+          @if (showBell) { <a class="btn btn-ghost btn-sm theme-btn" [routerLink]="bellPath" aria-label="الإشعارات">🔔@if (unread > 0) { <span class="badge badge-danger" style="margin-inline-start:4px">{{ unread }}</span> }</a> }
           <button class="btn btn-ghost btn-sm theme-btn" type="button" (click)="theme.toggle()" [attr.aria-label]="theme.mode === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'">{{ theme.mode === 'dark' ? '☀️' : '🌙' }}</button>
           <button class="btn btn-ghost btn-sm" type="button" (click)="logout()">تسجيل الخروج</button>
         </div>
