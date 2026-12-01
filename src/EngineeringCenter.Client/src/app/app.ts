@@ -42,6 +42,7 @@ export class App implements OnInit {
       const v: NavItem[] = [];
       if (this.role === 'VendorIT') v.push({ path: '/admin', label: 'المستخدمون', icon: '👥' });
       if (['VendorIT', 'VendorManagement', 'TeamLead', 'FieldEngineer'].includes(this.role)) v.push({ path: '/tickets', label: 'التذاكر', icon: '🎫' });
+      if (['VendorIT', 'VendorManagement', 'TeamLead'].includes(this.role)) v.push({ path: '/plans', label: 'الصيانة الدورية', icon: '🗓️' });
       if (['VendorIT', 'VendorManagement'].includes(this.role)) v.push({ path: '/vendor-clients', label: 'العملاء', icon: '🤝' });
       if (['VendorIT', 'VendorManagement', 'TeamLead'].includes(this.role)) v.push({ path: '/teams', label: 'الفرق', icon: '🧑‍🔧' });
       if (['VendorIT', 'VendorManagement'].includes(this.role)) v.push({ path: '/audit', label: 'سجل التدقيق', icon: '🧾' });

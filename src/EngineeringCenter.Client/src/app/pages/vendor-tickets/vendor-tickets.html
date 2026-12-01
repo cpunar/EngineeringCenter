@@ -4,6 +4,7 @@
 </div>
 <div class="tabs">
   <button class="tab" [class.active]="tab === 'tickets'" type="button" (click)="tab = 'tickets'">الطلبات</button>
+  <button class="tab" [class.active]="tab === 'plans'" type="button" (click)="tab = 'plans'">الصيانة الدورية</button>
   @if (isAdmin) { <button class="tab" [class.active]="tab === 'links'" type="button" (click)="tab = 'links'">شركات الصيانة</button> }
 </div>
 
@@ -22,6 +23,16 @@
       <div class="actions" style="margin-top:6px"><button class="btn btn-ghost btn-sm" type="button" (click)="showHistory(t)">مراحل الطلب</button></div>
     </div>
   }
+}
+
+@if (tab === 'plans') {
+  @for (p of plans; track p.id) {
+    <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <div><strong>{{ p.deviceDescription }}</strong>@if (p.deviceSerial) { <span class="small muted"> · {{ p.deviceSerial }}</span> }
+        <p class="small muted">{{ p.vendorName }} · كل {{ p.intervalMonths }} أشهر@if (p.lastDoneDate) { · آخر زيارة {{ p.lastDoneDate | date:'mediumDate' }} }</p></div>
+      <div style="text-align:end"><div class="small">الموعد القادم</div><strong>{{ p.nextDueDate | date:'mediumDate' }}</strong>@if (p.isLate) { <div><span class="badge badge-danger">متأخرة</span></div> }</div>
+    </div>
+  } @empty { <div class="card empty">لا توجد خطط صيانة دورية لأجهزتكم</div> }
 }
 
 @if (tab === 'links') {

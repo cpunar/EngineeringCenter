@@ -73,6 +73,26 @@ public class HospitalServiceController : ControllerBase
             .Select(e => new { e.At, To = (int?)e.ToStatus }).ToListAsync());
     }
 
+    // The vendor's periodic maintenance plans for this hospital's devices.
+    [HttpGet("plans")]
+    public async Task<IActionResult> Plans()
+    {
+        var me = _tenant.OrganizationId!.Value;
+        var q = _db.MaintenancePlans.IgnoreQueryFilters().Where(p => p.IsActive && p.HospitalDeviceId != null && p.VendorClient.HospitalOrganizationId == me);
+        if (!User.IsInRole("Admin"))
+        {
+            var depts = await _db.UserDepartments.Where(ud => ud.User.Username == Me).Select(ud => ud.DepartmentId).ToListAsync();
+            q = q.Where(p => p.HospitalDepartmentId != null && depts.Contains(p.HospitalDepartmentId.Value));
+        }
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var rows = await q.OrderBy(p => p.NextDueDate).Select(p => new
+        {
+            p.Id, p.DeviceDescription, p.DeviceSerial, p.IntervalMonths, p.NextDueDate, p.LastDoneDate,
+            VendorName = _db.Organizations.Where(o => o.Id == p.OrganizationId).Select(o => o.Name).FirstOrDefault()
+        }).ToListAsync();
+        return Ok(rows.Select(r => new { r.Id, r.DeviceDescription, r.DeviceSerial, r.IntervalMonths, r.NextDueDate, r.LastDoneDate, r.VendorName, IsLate = r.NextDueDate < today }));
+    }
+
     [HttpPost("tickets")]
     public async Task<IActionResult> Request([FromBody] HospitalTicketRequest dto)
     {

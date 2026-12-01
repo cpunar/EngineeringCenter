@@ -60,6 +60,7 @@ namespace EngineeringCenter.Infrastructure.Persistence
         public DbSet<Ticket> Tickets => Set<Ticket>();
         public DbSet<TicketEvent> TicketEvents => Set<TicketEvent>();
         public DbSet<TicketReport> TicketReports => Set<TicketReport>();
+        public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
         public DbSet<VendorHospitalLink> VendorHospitalLinks => Set<VendorHospitalLink>();
 
         // Adds an audit row to the current unit of work. It is saved by the caller's own

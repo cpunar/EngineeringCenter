@@ -25,6 +25,8 @@ public class Ticket : ITenantEntity
     public string? DeviceSerial { get; set; }
     public string? DeviceLocation { get; set; }
 
+    public int? MaintenancePlanId { get; set; }                // set for a periodic visit
+
     public string RequestedByUsername { get; set; } = null!;
     public bool RequestedByHospital { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

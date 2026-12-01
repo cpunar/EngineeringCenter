@@ -14,7 +14,8 @@ import { session } from '../../services/session';
 })
 export class VendorTicketsComponent implements OnInit {
   private http = inject(HttpClient);
-  tab: 'tickets' | 'links' = 'tickets';
+  tab: 'tickets' | 'plans' | 'links' = 'tickets';
+  plans: any[] = [];
   tickets: any[] = []; vendors: any[] = []; links: any[] = []; history: any = null; histFor: any = null;
   requesting: any = null; inviting: any = null; toast = ''; loaded = false;
   readonly statusText = ['بانتظار الخطاب', 'بانتظار الموافقة', 'تم الاستلام', 'تم تعيين مهندس', 'تم الفحص', 'بانتظار قطعة', 'تم الإصلاح', 'تم التركيب والتشغيل', 'مغلق', 'مرفوض', 'منتهي'];
@@ -30,6 +31,7 @@ export class VendorTicketsComponent implements OnInit {
   load() {
     this.http.get<any[]>(`${API}/hospital-service/tickets`).subscribe({ next: t => { this.tickets = t; this.loaded = true; }, error: () => this.loaded = true });
     this.http.get<any[]>(`${API}/hospital-service/vendors`).subscribe(v => this.vendors = v);
+    this.http.get<any[]>(`${API}/hospital-service/plans`).subscribe(p => this.plans = p);
     if (this.isAdmin) this.http.get<any[]>(`${API}/hospital-links`).subscribe(l => this.links = l);
   }
 
