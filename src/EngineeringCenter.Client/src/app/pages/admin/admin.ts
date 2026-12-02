@@ -65,6 +65,7 @@ export class AdminComponent implements OnInit {
     this.newItemName = '';
     this.uploadMessage = '';
     this.selectedFile = null;
+    this.report = null;
   }
 
   // --- LOOKUP METHODS (Companies, Brands, etc.) ---
@@ -239,34 +240,63 @@ export class AdminComponent implements OnInit {
     }
   }
 
-  uploadExcel() {
-    if (!this.selectedFile) {
-      alert('يرجى اختيار ملف إكسل أولاً (Please select an Excel file first)');
-      return;
-    }
+  // ---- import: preview first, then confirm. Nothing is saved until the user confirms. ----
+  report: any = null;          // result of the last preview / import
+  confirmed = false;           // true once the report is of a real import
 
-    if (!confirm('هل أنت متأكد؟ سيتم إضافة الأجهزة إلى قاعدة البيانات الحالية. تأكد من مسح الأجهزة القديمة أولاً لتجنب التكرار. (Are you sure? This will add to the current database. Make sure you cleared old devices to avoid duplicates.)')) {
-      return;
-    }
-
+  private sendFile(url: string, done: (r: any) => void) {
+    if (!this.selectedFile) return;
     this.isUploading = true;
-    this.uploadMessage = 'جاري رفع الملف... يرجى الانتظار (Uploading... Please wait)';
-
+    this.uploadMessage = '';
     const formData = new FormData();
     formData.append('file', this.selectedFile);
-
-    this.http.post('http://localhost:5202/api/import/excel', formData).subscribe({
-      next: (res: any) => {
+    this.http.post<any>(url, formData).subscribe({
+      next: r => { this.isUploading = false; done(r); },
+      error: err => {
         this.isUploading = false;
-        this.uploadMessage = `✅ ${res.message}`;
-        this.selectedFile = null;
-        this.loadAll(); // Refresh the lists
-      },
-      error: (err) => {
-        this.isUploading = false;
-        this.uploadMessage = `❌ حدث خطأ: ${err.error || err.message}`;
+        this.report = null;
+        this.uploadMessage = '❌ ' + (typeof err.error === 'string' && err.error ? err.error : 'تعذر قراءة الملف');
       }
-
     });
+  }
+
+  previewExcel() {
+    this.report = null; this.confirmed = false;
+    this.sendFile('http://localhost:5202/api/import/preview', r => this.report = r);
+  }
+
+  confirmImport() {
+    if (!this.report || this.report.fatal || this.report.imported === 0) return;
+    this.sendFile('http://localhost:5202/api/import/excel', r => {
+      this.report = r; this.confirmed = !!r.committed;
+      if (r.committed) { this.selectedFile = null; this.loadAll(); }
+    });
+  }
+
+  resetImport() { this.report = null; this.confirmed = false; this.selectedFile = null; this.uploadMessage = ''; }
+
+  statusLabel(s: string) { return s === 'rejected' ? '❌ مرفوض' : s === 'duplicate' ? '⏭️ مكرر' : '⚠️ تنبيه'; }
+
+  private download(blob: Blob, name: string) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  downloadTemplate() {
+    this.http.get('http://localhost:5202/api/import/template', { responseType: 'blob' })
+      .subscribe({ next: b => this.download(b, 'devices-template.xlsx'), error: () => this.uploadMessage = '❌ تعذر تنزيل النموذج' });
+  }
+
+  // every row that was not imported, with its original values, so the user can fix it and upload again
+  downloadUnimported() {
+    const rows = (this.report?.issues ?? []).filter((i: any) => i.status !== 'warning');
+    if (rows.length === 0) return;
+    const cols: string[] = [];
+    rows.forEach((i: any) => Object.keys(i.values).forEach(k => { if (!cols.includes(k)) cols.push(k); }));
+    const esc = (v: any) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [['الصف', 'السبب', ...cols].map(esc).join(',')];
+    rows.forEach((i: any) => lines.push([i.row, i.messages.join(' | '), ...cols.map(c => i.values[c] ?? '')].map(esc).join(',')));
+    this.download(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), 'import-not-imported.csv');
   }
 }

@@ -15,6 +15,7 @@ builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.TechnicianA
 builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.InventoryService>();
 builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.TicketService>();
 builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.PeriodicMaintenanceService>();
+builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.DeviceImporter>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<EngineeringCenter.Infrastructure.Services.ModuleAccess>();
 builder.Services.AddHostedService<EngineeringCenter.Api.PeriodicMaintenanceWorker>();
