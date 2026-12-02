@@ -12,6 +12,7 @@ namespace EngineeringCenter.Api.Controllers
 {
     // مخزن الكهنة: used-up parts and out-of-service devices. Admin and the store keeper only.
     [Authorize(Roles = "Admin,Engineer")]
+    [RequireModule("store")]
     [ApiController]
     [Route("api/[controller]")]
     public class StoreController : ControllerBase

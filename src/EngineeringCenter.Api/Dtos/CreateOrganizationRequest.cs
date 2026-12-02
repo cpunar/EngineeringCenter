@@ -14,6 +14,9 @@ public class CreateOrganizationRequest
     public OrganizationType Type { get; set; } = OrganizationType.Hospital;
     public string? ContactInfo { get; set; }
     public DateTime? SubscriptionEnd { get; set; }
+    public PlanType Plan { get; set; } = PlanType.Basic;
+    public int? MaxUsers { get; set; }                    // null = the plan's default
+    public string[]? Modules { get; set; }                // null = the plan's default modules; a list = exactly these
     public string AdminUsername { get; set; } = string.Empty;
     public string AdminPassword { get; set; } = string.Empty;
     public string? AdminFullName { get; set; }

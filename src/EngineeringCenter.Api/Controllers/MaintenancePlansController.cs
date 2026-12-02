@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -13,6 +14,7 @@ namespace EngineeringCenter.Api.Controllers;
 
 // Periodic maintenance plans of the vendor. Management creates and edits; management and team leads open visits.
 [Authorize(Roles = "VendorManagement,VendorIT,TeamLead")]
+[RequireModule("plans")]
 [ApiController]
 [Route("api/maintenance-plans")]
 public class MaintenancePlansController : ControllerBase

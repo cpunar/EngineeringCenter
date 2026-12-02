@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -14,6 +15,7 @@ namespace EngineeringCenter.Api.Controllers;
 // The hospital side of the link to a maintenance vendor: it creates an invitation code (its acceptance);
 // the vendor redeems the code (its acceptance). Only then is the link active.
 [Authorize(Roles = "Admin")]
+[RequireModule("externalService")]
 [ApiController]
 [Route("api/hospital-links")]
 public class HospitalLinksController : ControllerBase

@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -13,6 +14,7 @@ namespace EngineeringCenter.Api.Controllers;
 
 // Working hours of the vendor, set by its administrator.
 [Authorize(Roles = "VendorIT,VendorManagement,TeamLead")]
+[RequireModule("tickets")]
 [ApiController]
 [Route("api/vendor-settings")]
 public class VendorSettingsController : ControllerBase

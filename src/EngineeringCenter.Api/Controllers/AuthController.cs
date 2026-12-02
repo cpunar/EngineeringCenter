@@ -70,6 +70,8 @@ namespace EngineeringCenter.Api.Controllers
             // Block users of disabled or expired organizations (the platform owner has none).
             string? orgName = null;
             string? orgType = null;
+            List<string>? modules = null;
+            int? maxUsers = null;
             if (user.OrganizationId != null)
             {
                 var org = await _context.Organizations.FirstOrDefaultAsync(o => o.Id == user.OrganizationId);
@@ -79,6 +81,11 @@ namespace EngineeringCenter.Api.Controllers
                     return StatusCode(403, new { Message = "The subscription has expired." });
                 orgName = org.Name;
                 orgType = org.Type.ToString();
+                modules = Application.Tenancy.ModuleCatalog.Effective(org);
+                maxUsers = Application.Tenancy.ModuleCatalog.EffectiveMaxUsers(org);
+                // the mobile app is a feature the owner can switch off per organization
+                if (Request.Headers["X-Client"] == "mobile" && !modules.Contains(Application.Tenancy.ModuleCatalog.MobileApp))
+                    return StatusCode(403, new { Message = "The mobile app is not included in your plan." });
             }
             else if (user.Role != Application.Enums.UserRole.SuperAdmin)
             {
@@ -101,7 +108,9 @@ namespace EngineeringCenter.Api.Controllers
                 Permissions = perms,
                 OrganizationId = user.OrganizationId,
                 OrganizationName = orgName,
-                OrganizationType = orgType
+                OrganizationType = orgType,
+                Modules = modules,
+                MaxUsers = maxUsers
             });
         }
 

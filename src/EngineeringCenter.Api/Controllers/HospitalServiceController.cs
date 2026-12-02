@@ -15,6 +15,7 @@ namespace EngineeringCenter.Api.Controllers;
 // What a hospital sees and does about its vendors' tickets. The tickets live in the vendor's data, so every
 // query here filters on the hospital's own organization explicitly, and returns only what the hospital may see.
 [Authorize(Roles = "Admin,Engineer")]
+[RequireModule("externalService")]
 [ApiController]
 [Route("api/hospital-service")]
 public class HospitalServiceController : ControllerBase

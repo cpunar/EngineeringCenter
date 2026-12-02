@@ -14,5 +14,10 @@ namespace EngineeringCenter.Application.Entities
         // Subscription end date (UTC). Null = no expiry.
         public DateTime? SubscriptionEnd { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        // Plan, user limit and modules are set by the platform owner only.
+        public PlanType Plan { get; set; } = PlanType.Basic;
+        public int? MaxUsers { get; set; }                   // null = the plan's default limit
+        public string? ModulesOverride { get; set; }         // comma separated keys; null = the plan's default modules
     }
 }

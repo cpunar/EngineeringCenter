@@ -19,6 +19,10 @@
         </div>
         <p class="small muted" style="margin:6px 0">{{ o.type === 'Vendor' ? 'شركة صيانة' : 'مستشفى' }} · {{ o.userCount }} مستخدم</p>
         <p class="small" style="margin:0">ينتهي الاشتراك: <strong class="ltr">{{ o.subscriptionEnd ? (o.subscriptionEnd + '').slice(0, 10) : 'بدون تاريخ' }}</strong></p>
+        <p class="small" style="margin:6px 0 0">الباقة: <strong>{{ planNames[o.plan] }}</strong> · المستخدمون: <strong class="ltr">{{ o.activeUsers }} / {{ o.effectiveMaxUsers ?? '∞' }}</strong></p>
+        <p class="small muted" style="margin:4px 0">{{ o.customModules ? 'ميزات مخصصة' : 'ميزات الباقة' }}:
+          @for (m of o.modules; track m) { <span class="badge badge-neutral" style="margin-inline-end:4px">{{ label(o, m) }}</span> }
+        </p>
         @if (o.contactInfo) { <p class="small muted" style="white-space:pre-line">{{ o.contactInfo }}</p> }
         <div class="actions" style="margin-top:12px">
           <button class="btn btn-ghost btn-sm" type="button" (click)="openEdit(o)">تعديل</button>
@@ -43,7 +47,27 @@
           }
           <div class="field"><label class="lbl">نهاية الاشتراك</label><input class="input ltr" type="date" [(ngModel)]="form.subscriptionEnd" /></div>
         </div>
-        <div class="field"><label class="lbl">بيانات التواصل</label><textarea class="input" maxlength="500" [(ngModel)]="form.contactInfo"></textarea></div>
+        <h3 style="margin:14px 0 8px">الباقة والميزات</h3>
+        <div class="form-grid">
+          <div class="field"><label class="lbl">الباقة</label>
+            <select class="input" [(ngModel)]="form.plan"><option [ngValue]="0">Basic</option><option [ngValue]="1">Pro</option><option [ngValue]="2">Enterprise</option></select>
+          </div>
+          <div class="field"><label class="lbl">حد المستخدمين الفعّالين</label>
+            <input class="input ltr" type="number" min="1" [(ngModel)]="form.maxUsers" [placeholder]="planMax() ? 'افتراضي الباقة: ' + planMax() : 'بلا حد'" />
+          </div>
+        </div>
+        <div class="hint">اترك الحد فارغًا لاستخدام حد الباقة.</div>
+        <div style="margin:8px 0">
+          <label><input type="radio" name="mods" [checked]="!form.custom" (change)="setCustom(false)" /> ميزات الباقة</label>
+          <label style="margin-inline-start:16px"><input type="radio" name="mods" [checked]="form.custom" (change)="setCustom(true)" /> تخصيص الميزات</label>
+        </div>
+        @for (m of moduleList; track m.key) {
+          <label style="display:block;margin:4px 0">
+            <input type="checkbox" [disabled]="!form.custom" [checked]="form.custom ? hasMod(m.key) : planDefaults().includes(m.key)" (change)="toggleMod(m.key)" /> {{ m.label }}
+          </label>
+        }
+
+        <div class="field" style="margin-top:12px"><label class="lbl">بيانات التواصل</label><textarea class="input" maxlength="500" [(ngModel)]="form.contactInfo"></textarea></div>
 
         @if (!form.id) {
           <h3 style="margin:14px 0 8px">حساب المدير الأول</h3>

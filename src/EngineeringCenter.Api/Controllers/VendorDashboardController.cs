@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
 using EngineeringCenter.Infrastructure.Persistence;
@@ -12,6 +13,7 @@ namespace EngineeringCenter.Api.Controllers;
 // One endpoint, one answer per role: management and IT see everything, a team lead his team, an engineer only his own
 // work, and the inventory keeper only the stock.
 [Authorize(Roles = "VendorIT,VendorManagement,TeamLead,FieldEngineer,VendorInventory")]
+[RequireModule("dashboard")]
 [ApiController]
 [Route("api/vendor-dashboard")]
 public class VendorDashboardController : ControllerBase

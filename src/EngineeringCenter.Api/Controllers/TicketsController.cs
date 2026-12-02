@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -13,6 +14,7 @@ namespace EngineeringCenter.Api.Controllers;
 
 // Vendor service tickets. A field engineer sees his own, a team lead his team's, the rest see all.
 [Authorize(Roles = "VendorManagement,VendorIT,TeamLead,FieldEngineer")]
+[RequireModule("tickets")]
 [ApiController]
 [Route("api/tickets")]
 public class TicketsController : ControllerBase
