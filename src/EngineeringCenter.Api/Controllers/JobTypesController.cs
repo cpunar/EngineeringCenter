@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -12,6 +13,7 @@ using System.Security.Claims;
 namespace EngineeringCenter.Api.Controllers;
 
 [Authorize(Roles = "VendorManagement,VendorIT,TeamLead")]
+[RequireModule("tickets")]
 [ApiController]
 [Route("api/job-types")]
 public class JobTypesController : ControllerBase

@@ -46,6 +46,7 @@
             <p class="hint">يملأ بيانات الجهاز تلقائيًا. اتركه فارغًا لكتابة الجهاز بنفسك.</p></div>
         }
         @if (!editing.linked) {
+          <div class="field"><app-ocr-scan (confirmed)="scanned($event)" /></div>
           <div class="field"><label class="lbl">الجهاز</label><input class="input" [(ngModel)]="editing.deviceDescription" placeholder="اسم الجهاز وموديله" /></div>
           <div class="field"><label class="lbl">الرقم المسلسل</label><input class="input" [(ngModel)]="editing.deviceSerial" /></div>
           <div class="field"><label class="lbl">الموقع</label><input class="input" [(ngModel)]="editing.deviceLocation" /></div>

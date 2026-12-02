@@ -10,6 +10,7 @@ namespace EngineeringCenter.Api.Controllers
 {
     // Contracts and warranties. Visible to admins and to users with the overview permission.
     [Authorize(Roles = "Admin,Engineer")]
+    [RequireModule("contracts")]
     [ApiController]
     [Route("api/[controller]")]
     public class ContractsController : ControllerBase

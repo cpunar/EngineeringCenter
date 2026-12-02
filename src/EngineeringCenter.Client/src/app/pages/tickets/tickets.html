@@ -9,6 +9,7 @@
   <label class="switch" style="margin:0"><span>المتأخرة فقط</span><input type="checkbox" [(ngModel)]="overdueOnly" (ngModelChange)="load()" /></label>
 </div>
 
+@if (offlineCopy) { <div class="hint">نسخة محفوظة على الجهاز من آخر اتصال.</div> }
 @if (!loaded) { <div class="empty">جاري التحميل…</div> }
 @else if (tickets.length === 0) { <div class="card empty">لا توجد تذاكر</div> }
 @else {
@@ -114,6 +115,7 @@
         <div class="field"><label class="lbl">نوع العمل</label><select class="input" [(ngModel)]="creating.jobTypeId"><option [ngValue]="null">-- الافتراضي --</option>@for (j of jobTypes; track j.id) { <option [ngValue]="j.id">{{ j.name }}</option> }</select></div>
         <div class="field"><label class="lbl">العنوان *</label><input class="input" [(ngModel)]="creating.title" /></div>
         <div class="field"><label class="lbl">الوصف</label><textarea class="input" rows="3" [(ngModel)]="creating.description"></textarea></div>
+        <div class="field"><app-ocr-scan (confirmed)="scanned($event)" /></div>
         <div class="field"><label class="lbl">الجهاز</label><input class="input" [(ngModel)]="creating.deviceDescription" placeholder="اسم الجهاز وموديله" /></div>
         <div class="field"><label class="lbl">الرقم المسلسل</label><input class="input" [(ngModel)]="creating.deviceSerial" /></div>
         <div class="field"><label class="lbl">الموقع</label><input class="input" [(ngModel)]="creating.deviceLocation" /></div>

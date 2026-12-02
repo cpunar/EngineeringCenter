@@ -1,19 +1,21 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
 using EngineeringCenter.Infrastructure.Persistence;
 using EngineeringCenter.Infrastructure.Services;
-using ExcelDataReader;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using ExcelDataReader;
 
 namespace EngineeringCenter.Api.Controllers;
 
 // Vendor spare-parts stock. Reading: inventory, IT, management, team leads, field engineers.
 // Writing: the inventory keeper only. Quantities are never edited, only added to the ledger.
 [Authorize(Roles = "VendorInventory,VendorIT,VendorManagement,TeamLead,FieldEngineer")]
+[RequireModule("inventory")]
 [ApiController]
 [Route("api/[controller]")]
 public class InventoryController : ControllerBase

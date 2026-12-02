@@ -1,11 +1,9 @@
-﻿using EngineeringCenter.Application.Entities;
-using EngineeringCenter.Application.Enums;
-using EngineeringCenter.Infrastructure.Persistence;
+﻿using ClosedXML.Excel;
+using EngineeringCenter.Infrastructure.Services;
 using ExcelDataReader;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -21,213 +19,120 @@ namespace EngineeringCenter.Api.Controllers
     [Route("api/[controller]")]
     public class ImportController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private const long MaxBytes = 10 * 1024 * 1024;
+        private readonly DeviceImporter _importer;
 
-        public ImportController(AppDbContext context)
+        public ImportController(DeviceImporter importer) { _importer = importer; }
+
+        // Step 1: read the file and report exactly what would happen. Nothing is saved.
+        [HttpPost("preview")]
+        public Task<IActionResult> Preview(IFormFile file) => Run(file, commit: false);
+
+        // Step 2: the real import (all or nothing). Rows with problems are reported, never silently dropped.
+        [HttpPost("excel")]
+        public Task<IActionResult> ImportExcel(IFormFile file) => Run(file, commit: true);
+
+        // Rows that were rejected and then corrected on screen: checked (commit=false) or imported (commit=true) with the same rules.
+        [HttpPost("rows")]
+        public async Task<IActionResult> Rows([FromBody] FixedRowsRequest req)
         {
-            _context = context;
+            if (req?.Rows == null || req.Rows.Count == 0) return BadRequest("لا توجد صفوف.");
+            if (req.Rows.Count > DeviceImporter.MaxRows) return BadRequest("عدد الصفوف كبير.");
+            var headers = req.Rows.SelectMany(r => r.Cells.Keys).Distinct().ToList();
+            var rows = req.Rows.Select(r => new ImportRow
+            {
+                RowNumber = r.Row,
+                Cells = r.Cells.ToDictionary(c => c.Key, c => (object?)(string.IsNullOrWhiteSpace(c.Value) ? null : c.Value.Trim()))
+            }).ToList();
+            var actor = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            return Ok(await _importer.RunAsync(headers, rows, req.Commit, actor, "تصحيح يدوي"));
         }
 
-        [HttpPost("excel")]
-        public async Task<IActionResult> ImportExcel(IFormFile file)
+        public class FixedRow { public int Row { get; set; } public Dictionary<string, string> Cells { get; set; } = new(); }
+        public class FixedRowsRequest { public bool Commit { get; set; } public List<FixedRow> Rows { get; set; } = new(); }
+
+        private async Task<IActionResult> Run(IFormFile file, bool commit)
         {
-            if (file == null || file.Length == 0)
-                return BadRequest("No file uploaded.");
+            if (file == null || file.Length == 0) return BadRequest("No file uploaded.");
+            if (file.Length > MaxBytes) return BadRequest("الملف أكبر من 10 ميجابايت.");
 
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-            using var stream = file.OpenReadStream();
-            using var reader = ExcelReaderFactory.CreateReader(stream);
-            var result = reader.AsDataSet(new ExcelDataSetConfiguration()
+            List<string> headers; List<ImportRow> rows; var notes = new List<string>();
+            try
             {
-                ConfigureDataTable = (_) => new ExcelDataTableConfiguration() { UseHeaderRow = true }
-            });
+                using var stream = file.OpenReadStream();
+                using var reader = ExcelReaderFactory.CreateReader(stream);
+                var set = reader.AsDataSet(new ExcelDataSetConfiguration
+                {
+                    ConfigureDataTable = _ => new ExcelDataTableConfiguration { UseHeaderRow = true }
+                });
+                if (set.Tables.Count == 0) return BadRequest("الملف فارغ.");
 
-            var table = result.Tables[0];
-            int importedCount = 0;
-            int skippedCount = 0;
+                var table = set.Tables.Cast<DataTable>().FirstOrDefault(t => t.Rows.Count > 0) ?? set.Tables[0];
+                var others = set.Tables.Cast<DataTable>().Where(t => t != table && t.Rows.Count > 0).Select(t => t.TableName).ToList();
+                if (others.Count > 0) notes.Add($"تمت قراءة الورقة \"{table.TableName}\" فقط. الأوراق التي لم تُقرأ: {string.Join("، ", others)}");
 
-            var devicesToAdd = new List<Device>();
-
-            // Optional columns: the sheet may or may not contain them.
-            string? Optional(DataRow r, params string[] names)
-            {
-                foreach (var n in names)
-                    if (table.Columns.Contains(n))
+                headers = table.Columns.Cast<DataColumn>().Select(c => c.ColumnName.Trim()).ToList();
+                rows = new List<ImportRow>();
+                for (int i = 0; i < table.Rows.Count; i++)
+                {
+                    var cells = new Dictionary<string, object?>();
+                    foreach (DataColumn c in table.Columns)
                     {
-                        var v = r[n]?.ToString()?.Trim();
-                        return string.IsNullOrEmpty(v) ? null : v;
+                        var v = table.Rows[i][c];
+                        cells[c.ColumnName.Trim()] = v is DBNull ? null : v;
                     }
-                return null;
-            }
-
-            foreach (DataRow row in table.Rows)
-            {
-                string deviceTypeName = row["الجهاز"]?.ToString()?.Trim();
-                string deptName = row["القسم"]?.ToString()?.Trim(); // Read the department column
-                string brandName = row["الماركة"]?.ToString()?.Trim();
-                string modelName = row["الموديل"]?.ToString()?.Trim();
-                string serial = row["رقم مسلسل"]?.ToString()?.Trim();
-                string notes = row["ملاحظات"]?.ToString()?.Trim();
-                string technicalState = row["الحالة الفنية"]?.ToString()?.Trim();
-                string? custodianName = Optional(row, "صاحب/ة العهدة", "صاحب العهدة", "صاحبة العهدة");
-                string? custodianPhone = Optional(row, "رقم التواصل");
-
-                if (string.IsNullOrEmpty(deviceTypeName))
-                {
-                    skippedCount++;
-                    continue;
-                }
-
-                // 1. Handle Department (Auto-create if missing)
-                if (string.IsNullOrEmpty(deptName)) deptName = "غير محدد";
-
-                var department = await _context.Departments.FirstOrDefaultAsync(d => d.NameAr == deptName);
-                if (department == null)
-                {
-                    // Sequential ASCII code (D001, D002, ...) instead of Arabic characters
-                    int nextNumber = await _context.Departments.CountAsync() + 1;
-                    string code = $"D{nextNumber:D3}";
-
-                    // Guarantee uniqueness even if rows were deleted
-                    while (await _context.Departments.AnyAsync(d => d.Code == code))
-                    {
-                        nextNumber++;
-                        code = $"D{nextNumber:D3}";
-                    }
-
-                    department = new Department { NameAr = deptName, Code = code };
-                    _context.Departments.Add(department);
-                    await _context.SaveChangesAsync();
-                }
-
-                // 2. Auto-create Device Type
-                var deviceType = await _context.DeviceTypes.FirstOrDefaultAsync(t => t.NameAr == deviceTypeName);
-                if (deviceType == null)
-                {
-                    int nextTypeNumber = await _context.DeviceTypes.CountAsync() + 1;
-                    string typeCode = $"T{nextTypeNumber:D3}";
-
-                    while (await _context.DeviceTypes.AnyAsync(t => t.Code == typeCode))
-                    {
-                        nextTypeNumber++;
-                        typeCode = $"T{nextTypeNumber:D3}";
-                    }
-
-                    deviceType = new DeviceType { NameAr = deviceTypeName, Code = typeCode };
-                    _context.DeviceTypes.Add(deviceType);
-                    await _context.SaveChangesAsync();
-                }
-
-                // 3. Auto-create Brand
-                if (string.IsNullOrEmpty(brandName)) brandName = "غير معروف";
-                brandName = brandName.ToUpper();
-
-                var brand = await _context.Brands.FirstOrDefaultAsync(b => b.Name == brandName);
-                if (brand == null)
-                {
-                    brand = new Brand { Name = brandName };
-                    _context.Brands.Add(brand);
-                    await _context.SaveChangesAsync();
-                }
-
-                // 4. Auto-create Company
-                string companyName = row["الشركة"]?.ToString()?.Trim();
-                int? maintenanceCompanyId = null;
-                if (!string.IsNullOrEmpty(companyName))
-                {
-                    var company = await _context.Companies.FirstOrDefaultAsync(c => c.Name == companyName);
-                    if (company == null)
-                    {
-                        company = new Company { Name = companyName };
-                        _context.Companies.Add(company);
-                        await _context.SaveChangesAsync();
-                    }
-                    maintenanceCompanyId = company.Id;
-                }
-
-                // 5. Handle Device State
-                var deviceState = DeviceState.InService;
-                if (technicalState == "خارج الخدمة" || technicalState == "تحت الإخراج") deviceState = DeviceState.OutOfService;
-                else if (technicalState == "تحت الصيانة") deviceState = DeviceState.OutForMaintenance;
-                else if (technicalState == "عطلان") deviceState = DeviceState.Faulty;
-
-                DateTime? warrantyEnd = DateTime.TryParse(row["تاريخ انتهاء الضمان"]?.ToString(), out DateTime wDate) ? wDate : null;
-
-                string contractText = row["عقد الصيانه"]?.ToString()?.Trim();
-                bool hasContract = !string.IsNullOrEmpty(contractText) && (contractText == "نعم" || contractText.ToLower() == "yes");
-
-                DateTime? contractStart = DateTime.TryParse(row["تاريخ بدء عقد الصيانة"]?.ToString(), out DateTime csDate) ? csDate : null;
-                DateTime? contractEnd = DateTime.TryParse(row["تاريخ انتهاء عقد الصيانة"]?.ToString(), out DateTime ceDate) ? ceDate : null;
-
-                // 5.5 DUPLICATE CHECK
-                bool isDuplicate = false;
-
-                if (!string.IsNullOrEmpty(serial))
-                {
-                    // If it has a serial number, check if that serial already exists in the database
-                    isDuplicate = await _context.Devices.AnyAsync(d => d.Serial == serial);
-                }
-                else
-                {
-                    // If no serial, check if the exact same Model and Brand already exist in this department
-                    isDuplicate = await _context.Devices.AnyAsync(d =>
-                        d.Model == (string.IsNullOrEmpty(modelName) ? "UNKNOWN" : modelName.ToUpper()) &&
-                        d.BrandId == brand.Id &&
-                        d.DepartmentId == department.Id);
-                }
-
-                if (isDuplicate)
-                {
-                    skippedCount++;
-                    continue; // Skip this row and move to the next one
-                }
-
-                // 6. Generate Internal ID (e.g., D001-0001)
-                // We get the count of devices in this department + 1
-                var deptDeviceCount = await _context.Devices.CountAsync(d => d.DepartmentId == department.Id) + devicesToAdd.Count(d => d.DepartmentId == department.Id) + 1;
-                string newInternalId = $"{department.Code}-{deptDeviceCount:D4}";
-
-                // 7. Create the Device
-                var device = new Device
-                {
-                    InternalId = newInternalId,
-                    DepartmentId = department.Id, // Assign the correct department
-                    DeviceTypeId = deviceType.Id,
-                    BrandId = brand.Id,
-                    Model = string.IsNullOrEmpty(modelName) ? "UNKNOWN" : modelName.ToUpper(),
-                    Serial = serial,
-                    Notes = notes,
-                    CustodianName = custodianName,
-                    CustodianPhone = custodianPhone,
-                    MaintenanceCompanyId = maintenanceCompanyId,
-                    HasMaintenanceContract = hasContract,
-                    ContractStart = contractStart.HasValue ? DateOnly.FromDateTime(contractStart.Value) : null,
-                    ContractEnd = contractEnd.HasValue ? DateOnly.FromDateTime(contractEnd.Value) : null,
-                    WarrantyEnd = warrantyEnd.HasValue ? DateOnly.FromDateTime(warrantyEnd.Value) : null,
-                    DeviceState = deviceState
-                };
-
-                devicesToAdd.Add(device);
-                importedCount++;
-
-                // Save in batches of 100
-                if (devicesToAdd.Count >= 100)
-                {
-                    _context.Devices.AddRange(devicesToAdd);
-                    await _context.SaveChangesAsync();
-                    _context.ChangeTracker.Clear();
-                    devicesToAdd.Clear();
+                    rows.Add(new ImportRow { RowNumber = i + 2, Cells = cells });      // row 1 is the header
                 }
             }
-
-            if (devicesToAdd.Count > 0)
+            catch (Exception)
             {
-                _context.Devices.AddRange(devicesToAdd);
-                await _context.SaveChangesAsync();
+                return BadRequest("تعذر قراءة الملف. تأكد أنه ملف إكسل (.xlsx) سليم وغير محمي بكلمة مرور.");
             }
 
-            return Ok(new { Message = $"Successfully imported {importedCount} devices. Skipped {skippedCount} empty or duplicate rows." });
+            var actor = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var report = await _importer.RunAsync(headers, rows, commit, actor, file.FileName);
+            report.Notes.InsertRange(0, notes);
+            return Ok(report);
+        }
+
+        // An empty sheet with the exact column names, so people stop guessing the format.
+        [HttpGet("template")]
+        public IActionResult Template()
+        {
+            using var wb = new XLWorkbook();
+            var ws = wb.Worksheets.Add("الأجهزة");
+            ws.RightToLeft = true;
+            var cols = new[] { "الجهاز", "القسم", "الماركة", "الموديل", "رقم مسلسل", "الحالة الفنية", "الشركة", "تاريخ انتهاء الضمان",
+                               "عقد الصيانة", "تاريخ بدء عقد الصيانة", "تاريخ انتهاء عقد الصيانة", "صاحب/ة العهدة", "رقم التواصل", "ملاحظات" };
+            var example = new[] { "جهاز تنفس", "العناية المركزة", "Dräger", "Evita 4", "SN12345", "في الخدمة", "شركة الصيانة", "2027-06-30",
+                                  "نعم", "2026-01-01", "2026-12-31", "أحمد علي", "01012345678", "" };
+            for (int i = 0; i < cols.Length; i++)
+            {
+                ws.Cell(1, i + 1).Value = cols[i];
+                ws.Cell(1, i + 1).Style.Font.Bold = true;
+                ws.Cell(2, i + 1).Value = example[i];
+            }
+            // text format for the columns Excel likes to corrupt (long numbers, phone numbers with a leading zero)
+            foreach (var c in new[] { 5, 13 }) ws.Column(c).Style.NumberFormat.Format = "@";
+            ws.Columns().AdjustToContents();
+            var notes = wb.Worksheets.Add("تعليمات");
+            notes.RightToLeft = true;
+            var lines = new[]
+            {
+                "العمود \"الجهاز\" مطلوب، والباقي اختياري.",
+                "الحالة الفنية: في الخدمة، عطلان، تحت التقييم، تحت الصيانة، خارج الخدمة.",
+                "عقد الصيانة: نعم أو لا.",
+                "التواريخ بصيغة 2026-12-31 أو 31/12/2026 (يوم/شهر/سنة).",
+                "الرقم المسلسل ورقم التواصل: اجعل العمود \"نص\" حتى لا يغيّره الإكسل.",
+                "احذف الصف الثاني (المثال) قبل الرفع."
+            };
+            for (int i = 0; i < lines.Length; i++) notes.Cell(i + 1, 1).Value = lines[i];
+            notes.Column(1).Width = 90;
+            using var ms = new MemoryStream();
+            wb.SaveAs(ms);
+            return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "devices-template.xlsx");
         }
     }
 }

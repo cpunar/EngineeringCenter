@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -13,6 +14,7 @@ namespace EngineeringCenter.Api.Controllers;
 // Engineers ask for parts; the inventory keeper issues or rejects. If the stock is short, the request
 // becomes "out of stock", a purchase request is opened and the keeper is notified.
 [Authorize(Roles = "VendorInventory,VendorIT,VendorManagement,TeamLead,FieldEngineer")]
+[RequireModule("inventory")]
 [ApiController]
 [Route("api/[controller]")]
 public class PartRequestsController : ControllerBase

@@ -1,19 +1,24 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { API } from '../../api';
 import { session } from '../../services/session';
+import { OfflineService } from '../../services/offline.service';
+import { OcrScanComponent } from '../../shared/ocr-scan';
 
 @Component({
   selector: 'app-tickets',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [FormsModule, DatePipe, RouterLink, OcrScanComponent],
   templateUrl: './tickets.html'
 })
-export class TicketsComponent implements OnInit {
+export class TicketsComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
+  private offline = inject(OfflineService);
+  offlineCopy = false;                 // true while showing the copy saved on this device
+  private onFlushed = () => this.refreshDetail();
   tickets: any[] = []; loaded = false; toast = '';
   status: number | '' = ''; overdueOnly = false; q = '';
   detail: any = null;                 // opened ticket
@@ -34,6 +39,7 @@ export class TicketsComponent implements OnInit {
   get canWork() { return !!this.detail && (!this.isEng || this.detail.ticket.assignedToUsername === localStorage.getItem('username')) && this.role !== 'VendorIT'; }
 
   ngOnInit() {
+    window.addEventListener('offline-flushed', this.onFlushed);
     this.load();
     if (this.canCreate) {
       this.http.get<any[]>(`${API}/vendor-clients`).subscribe({ next: c => this.clients = c.filter(x => x.isActive), error: () => {} });
@@ -41,6 +47,7 @@ export class TicketsComponent implements OnInit {
       this.http.get<any[]>(`${API}/tickets/engineers`).subscribe({ next: e => this.engineers = e, error: () => {} });
     }
   }
+  ngOnDestroy() { window.removeEventListener('offline-flushed', this.onFlushed); }
   notify(m: string) { this.toast = m; setTimeout(() => this.toast = '', 3000); }
   err(e: any, fb: string) { return typeof e?.error === 'string' && e.error ? e.error : fb; }
 
@@ -49,15 +56,34 @@ export class TicketsComponent implements OnInit {
     if (this.status !== '') params.status = this.status;
     if (this.overdueOnly) params.overdueOnly = true;
     if (this.q) params.q = this.q;
-    this.http.get<any[]>(`${API}/tickets`, { params }).subscribe({ next: t => { this.tickets = t; this.loaded = true; }, error: () => this.loaded = true });
+    this.http.get<any[]>(`${API}/tickets`, { params }).subscribe({
+      next: t => { this.tickets = t; this.offlineCopy = false; this.loaded = true; if (!this.status && !this.q && !this.overdueOnly) this.store('tickets:list', t); },
+      error: e => { if (e.status === 0) { const c = this.read('tickets:list'); if (c) { this.tickets = c; this.offlineCopy = true; } } this.loaded = true; } });
   }
-  open(t: any) { this.http.get<any>(`${API}/tickets/${t.id}`).subscribe(d => this.detail = d); }
+  open(t: any) {
+    this.http.get<any>(`${API}/tickets/${t.id}`).subscribe({
+      next: d => { this.detail = d; this.store('ticket:' + t.id, d); },
+      error: e => { if (e.status === 0) { const c = this.read('ticket:' + t.id); if (c) { this.detail = c; this.offlineCopy = true; } } } });
+  }
+  // a copy of what was last seen online, so a technician in a basement can still read his tickets
+  private store(k: string, v: any) { try { localStorage.setItem('cache:' + k, JSON.stringify(v)); } catch { /* ignore */ } }
+  private read(k: string): any { try { return JSON.parse(localStorage.getItem('cache:' + k) ?? 'null'); } catch { return null; } }
   refreshDetail() { if (this.detail) this.open(this.detail.ticket); this.load(); }
 
   // one helper for every action: post, then refresh
-  act(path: string, body: any, ok = 'تم') {
-    const id = this.detail.ticket.id;
-    this.http.post(`${API}/tickets/${id}/${path}`, body).subscribe({ next: () => { this.sheet = null; this.notify(ok); this.refreshDetail(); }, error: e => this.notify(this.err(e, 'تعذر التنفيذ')) });
+  // reports, status changes and notes are kept on the phone when there is no connection and sent later
+  async act(path: string, body: any, ok = 'تم') {
+    const d = this.detail.ticket;
+    try {
+      const r = await this.offline.send(`${API}/tickets/${d.id}/${path}`, body, `${d.number} (${path})`);
+      this.sheet = null;
+      this.notify(r === 'queued' ? 'لا يوجد اتصال: تم الحفظ على الجهاز وسيُرسل تلقائيًا' : ok);
+      if (r === 'sent') this.refreshDetail();
+    } catch (e) { this.notify(this.err(e, 'تعذر التنفيذ')); }
+  }
+  scanned(v: { model: string; serial: string }) {
+    if (v.model) this.creating.deviceDescription = v.model;
+    if (v.serial) this.creating.deviceSerial = v.serial;
   }
 
   // ---- create ----

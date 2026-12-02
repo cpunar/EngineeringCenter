@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Enums;
 using EngineeringCenter.Application.Entities;
@@ -11,6 +12,7 @@ namespace EngineeringCenter.Api.Controllers
 {
     // Vendor field teams. Reading: management, IT and team leads. Writing: IT only.
     [Authorize(Roles = "Admin,VendorIT,VendorManagement,TeamLead")]
+    [RequireModule("teams")]
     [ApiController]
     [Route("api/[controller]")]
     public class TeamsController : ControllerBase

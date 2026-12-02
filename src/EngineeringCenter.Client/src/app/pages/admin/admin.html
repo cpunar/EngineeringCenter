@@ -11,12 +11,88 @@
 </div>
 
 @if (activeTab === 'import') {
-  <div class="card" style="max-width:560px">
+  <div class="card" style="max-width:760px">
     <h3>استيراد الأجهزة من إكسل</h3>
-    <p class="muted small">ارفع ملف الإكسل ليضيف النظام الأجهزة مع الأقسام والماركات تلقائيًا.</p>
-    <div class="field"><input class="input" type="file" (change)="onFileSelected($event)" accept=".xlsx,.xls" /></div>
-    <button class="btn btn-primary" type="button" (click)="uploadExcel()" [disabled]="!selectedFile || isUploading">{{ isUploading ? 'جاري الرفع…' : 'بدء الاستيراد' }}</button>
+    <p class="muted small">تُعرض معاينة أولًا ولا يُحفظ شيء حتى تؤكد. الاستيراد إما ينجح كاملًا أو لا يُحفظ منه شيء، والصفوف غير المستوردة تظهر كلها مع السبب.</p>
+    <p><button class="btn btn-ghost btn-sm" type="button" (click)="downloadTemplate()">⬇️ تنزيل نموذج الإكسل</button></p>
+    <div class="field"><input class="input" type="file" (change)="onFileSelected($event); report = null" accept=".xlsx,.xls" /></div>
+    <button class="btn btn-primary" type="button" (click)="previewExcel()" [disabled]="!selectedFile || isUploading">{{ isUploading ? 'جاري القراءة…' : 'معاينة قبل الاستيراد' }}</button>
     @if (uploadMessage) { <p class="hint" style="margin-top:12px">{{ uploadMessage }}</p> }
+
+    @if (report) {
+      <div style="margin-top:16px">
+        @if (report.fatal) {
+          <p class="hint">❌ {{ report.fatal }}</p>
+        } @else {
+          <h4>{{ confirmed ? '✅ تم الاستيراد' : 'نتيجة المعاينة (لم يُحفظ شيء بعد)' }}</h4>
+          <div class="grid grid-2" style="margin:8px 0">
+            <div class="card"><strong>{{ report.total }}</strong><div class="small muted">صفوف في الملف</div></div>
+            <div class="card"><strong>{{ report.imported }}</strong><div class="small muted">{{ confirmed ? 'تم استيرادها' : 'ستُستورد' }}</div></div>
+            <div class="card"><strong>{{ report.duplicates }}</strong><div class="small muted">مكررة (لن تُضاف)</div></div>
+            <div class="card"><strong>{{ report.rejected }}</strong><div class="small muted">مرفوضة (تحتاج تصحيح)</div></div>
+          </div>
+          @if (report.newDepartments || report.newDeviceTypes || report.newBrands || report.newCompanies) {
+            <p class="small muted">سيُنشأ تلقائيًا: {{ report.newDepartments }} قسم، {{ report.newDeviceTypes }} نوع جهاز، {{ report.newBrands }} ماركة، {{ report.newCompanies }} شركة.</p>
+          }
+          @for (n of report.notes; track n) { <p class="hint">ℹ️ {{ n }}</p> }
+
+          @if (report.issues.length > 0) {
+            <div class="table-wrap" style="max-height:320px;overflow:auto">
+              <table class="tbl">
+                <thead><tr><th>الصف</th><th>الحالة</th><th>التفاصيل</th></tr></thead>
+                <tbody>
+                  @for (i of report.issues; track $index) {
+                    <tr><td class="ltr">{{ i.row }}</td><td>{{ statusLabel(i.status) }}</td><td>{{ i.messages.join(' · ') }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p style="margin-top:8px"><button class="btn btn-ghost btn-sm" type="button" (click)="downloadUnimported()">⬇️ تنزيل الصفوف غير المستوردة (لتصحيحها)</button></p>
+          }
+
+          @if (!confirmed) {
+            <div class="actions" style="margin-top:12px">
+              <button class="btn btn-primary" type="button" (click)="confirmImport()" [disabled]="isUploading || report.imported === 0">تأكيد استيراد {{ report.imported }} جهاز</button>
+              <button class="btn btn-ghost" type="button" (click)="resetImport()">إلغاء</button>
+            </div>
+          } @else {
+            <p class="hint">تم حفظ {{ importedTotal }} جهاز.</p>
+            @if (fixRows.length > 0) {
+              <h4 style="margin-top:12px">صفوف تحتاج تصحيح ({{ fixRows.length }})</h4>
+              <p class="small muted">صحّح الخلايا الحمراء ثم اضغط "فحص". الصفوف السليمة تُستورد، وتبقى هنا غير السليمة. أو أوقف العملية وسيُنزَّل لك ملف بالصفوف المتبقية.</p>
+              <div class="table-wrap" style="max-height:420px;overflow:auto">
+                <table class="tbl">
+                  <thead><tr><th>الصف</th>@for (c of columns; track c) { <th>{{ c }}</th> }<th></th></tr></thead>
+                  <tbody>
+                    @for (r of fixRows; track r.row; let idx = $index) {
+                      <tr>
+                        <td class="ltr">{{ r.row }} {{ r.ok ? '✅' : '' }}@if (!r.ok && r.messages.length && !hasFieldErrors(r)) { <div class="small" style="color:#b3261e">{{ r.messages.join(' · ') }}</div> }</td>
+                        @for (c of columns; track c) {
+                          <td>
+                            <input class="input" style="min-width:110px" [class.input-error]="r.fields[c]" [title]="r.fields[c] || ''" [(ngModel)]="r.cells[c]" (ngModelChange)="editedCell(r, c)" />
+                            @if (r.fields[c]) { <div class="small" style="color:#b3261e">{{ r.fields[c] }}</div> }
+                          </td>
+                        }
+                        <td><button class="btn btn-ghost btn-sm" type="button" (click)="removeFixRow(idx)" title="تجاهل هذا الصف">✕</button></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if (fixMessage) { <p class="hint" style="margin-top:8px">{{ fixMessage }}</p> }
+              <div class="actions" style="margin-top:12px">
+                <button class="btn btn-ghost" type="button" (click)="recheckFixed()" [disabled]="isUploading">فحص</button>
+                <button class="btn btn-primary" type="button" (click)="importFixed()" [disabled]="isUploading">استيراد الصفوف السليمة</button>
+                <button class="btn btn-ghost" type="button" (click)="stopFixing()">إيقاف وتنزيل المتبقي</button>
+              </div>
+            } @else {
+              @if (fixMessage) { <p class="hint">{{ fixMessage }}</p> }
+              <div class="actions" style="margin-top:12px"><button class="btn btn-ghost" type="button" (click)="resetImport()">استيراد ملف آخر</button></div>
+            }
+          }
+        }
+      </div>
+    }
   </div>
 }
 

@@ -13,6 +13,7 @@ namespace EngineeringCenter.Api.Controllers
     // Department requests. Everyone sees the status of their own departments (read-only).
     // Admins and requests officers create requests and move them between stages.
     [Authorize(Roles = "Admin,Engineer")]
+    [RequireModule("requests")]
     [ApiController]
     [Route("api/[controller]")]
     public class RequestsController : ControllerBase

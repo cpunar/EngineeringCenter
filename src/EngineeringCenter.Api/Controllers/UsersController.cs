@@ -22,11 +22,15 @@ namespace EngineeringCenter.Api.Controllers
     {
         private readonly AppDbContext _context;
         private readonly TechnicianAssignmentService _assignments;
+        private readonly ModuleAccess _access;
+        private readonly EngineeringCenter.Application.Tenancy.ITenantProvider _tenant;
 
-        public UsersController(AppDbContext context, TechnicianAssignmentService assignments)
+        public UsersController(AppDbContext context, TechnicianAssignmentService assignments, ModuleAccess access, EngineeringCenter.Application.Tenancy.ITenantProvider tenant)
         {
             _context = context;
             _assignments = assignments;
+            _access = access;
+            _tenant = tenant;
         }
 
         private static readonly PasswordHasher<EngineeringCenter.Application.Entities.User> Hasher = new();
@@ -101,6 +105,9 @@ namespace EngineeringCenter.Api.Controllers
             var roleError = await RoleErrorAsync(dto.Role);
             if (roleError != null) return BadRequest(roleError);
 
+            var limitError = await _access.CanActivateUserAsync(_tenant.OrganizationId!.Value);   // the plan's user limit
+            if (limitError != null) return BadRequest(limitError);
+
             if (dto.DepartmentIds != null && dto.DepartmentIds.Any())
             {
                 var ids = dto.DepartmentIds.Distinct().ToList();
@@ -160,6 +167,12 @@ namespace EngineeringCenter.Api.Controllers
             // Don't let admins lock themselves out by accident
             if (isSelf && !dto.IsActive)
                 return BadRequest("You can't deactivate your own account.");
+
+            if (!user.IsActive && dto.IsActive)                         // switching a user back on takes a place again
+            {
+                var limitError = await _access.CanActivateUserAsync(_tenant.OrganizationId!.Value);
+                if (limitError != null) return BadRequest(limitError);
+            }
 
             var oldRole = user.Role;
             var wasActive = user.IsActive;

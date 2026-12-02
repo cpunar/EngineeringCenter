@@ -10,6 +10,14 @@ export const session = {
   // hospital staff who work with devices (not technicians)
   get isVendor(): boolean { return this.orgType === 'Vendor'; },
   get isHospitalStaff(): boolean { return this.isAdmin || this.isEngineer; },
+  // features the platform owner switched on for this organization (refreshed from the server)
+  get modules(): string[] {
+    try { return JSON.parse(localStorage.getItem('modules') ?? '[]'); } catch { return []; }
+  },
+  hasModule(key: string): boolean {
+    if (this.role === 'SuperAdmin' || !this.orgType) return true;
+    return this.modules.includes(key);
+  },
   get perms(): string[] {
     try { return JSON.parse(localStorage.getItem('perms') ?? '[]'); } catch { return []; }
   },
@@ -18,11 +26,8 @@ export const session = {
   get home(): string {
     if (this.role === 'SuperAdmin') return '/organizations';
     if (this.isTechnician) return '/my-devices';
-    if (this.role === 'VendorIT') return '/admin';
-    if (this.role === 'VendorManagement' || this.role === 'TeamLead' || this.role === 'FieldEngineer') return '/tickets';
-    if (this.role === 'VendorInventory') return '/inventory';
-    if (this.orgType === 'Vendor') return '/vendor-home';
-    return '/dashboard';
+    if (this.orgType === 'Vendor') return '/vendor-home';   // every vendor role starts on its own dashboard
+    return this.hasModule('dashboard') ? '/dashboard' : '/devices';   // the dashboard may be switched off for the organization
   }
 };
 

@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -11,6 +12,7 @@ using System.Security.Claims;
 namespace EngineeringCenter.Api.Controllers;
 
 [Authorize(Roles = "VendorInventory,VendorIT,VendorManagement")]
+[RequireModule("inventory")]
 [ApiController]
 [Route("api/[controller]")]
 public class PurchaseRequestsController : ControllerBase

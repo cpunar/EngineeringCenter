@@ -1,0 +1,36 @@
+<div class="page-head"><div><h1>أهلًا {{ name }}</h1><p class="muted small">{{ role }}</p></div></div>
+
+@if (failed) { <div class="card empty">تعذر تحميل البيانات</div> }
+@else if (!d) { <div class="empty">جاري التحميل…</div> }
+@else {
+  @if (cards.length) {
+    <div class="grid grid-kpi section-gap">
+      @for (c of cards; track c.key) { <app-stat-card [label]="c.label" [value]="c.value" [tone]="c.tone" [trend]="c.trend" (open)="sheetCard = c" /> }
+    </div>
+    <div class="two-col">
+      @for (c of charts; track c.id) { <app-chart-card [chart]="c" [months]="months" (open)="sheetChart = c" /> }
+    </div>
+  }
+
+  @if (periodicCards.length) {
+    <h2 class="section-title">الصيانة الدورية</h2>
+    <div class="grid grid-kpi section-gap">
+      @for (c of periodicCards; track c.key) { <app-stat-card [label]="c.label" [value]="c.value" [tone]="c.tone" [trend]="c.trend" (open)="sheetCard = c" /> }
+    </div>
+  }
+
+  @if (inventoryCards.length) {
+    <h2 class="section-title">المخزون</h2>
+    <div class="grid grid-kpi section-gap">
+      @for (c of inventoryCards; track c.key) { <app-stat-card [label]="c.label" [value]="c.value" [tone]="c.tone" [trend]="c.trend" (open)="sheetCard = c" /> }
+    </div>
+    @if (d.inventory.low.length) {
+      <div class="card"><h3 style="margin-bottom:var(--space-3)">أقرب القطع للنفاد</h3>
+        @for (p of d.inventory.low; track p.partNumber) { <div class="doc-row"><span>{{ p.name }} <span class="small muted">({{ p.partNumber }})</span></span><span class="badge badge-danger">{{ p.onHand }} / {{ p.minimumQuantity }}</span></div> }
+      </div>
+    }
+  }
+}
+
+@if (sheetCard) { <app-card-sheet [card]="sheetCard" [months]="months" (close)="sheetCard = null" /> }
+@if (sheetChart) { <app-chart-sheet [chart]="sheetChart" [months]="months" (close)="sheetChart = null" /> }

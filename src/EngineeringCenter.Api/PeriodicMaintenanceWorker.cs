@@ -24,9 +24,11 @@ public class PeriodicMaintenanceWorker : BackgroundService
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var svc = scope.ServiceProvider.GetRequiredService<PeriodicMaintenanceService>();
                 var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                var access = scope.ServiceProvider.GetRequiredService<ModuleAccess>();
                 var vendors = await db.Organizations.Where(o => o.Type == OrganizationType.Vendor && o.IsActive).Select(o => o.Id).ToListAsync(stop);
                 foreach (var id in vendors)
                 {
+                    if (!await access.IsEnabledAsync(id, "plans")) continue;      // the owner switched this feature off for the vendor
                     if (await svc.RunAsync(id, today) > 0) await db.SaveChangesAsync(stop);
                 }
             }

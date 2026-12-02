@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
@@ -13,6 +14,7 @@ namespace EngineeringCenter.Api.Controllers;
 
 // The vendor's clients and the link to hospitals. The activation rule is set by the vendor only.
 [Authorize(Roles = "VendorManagement,VendorIT,TeamLead")]
+[RequireModule("tickets")]
 [ApiController]
 [Route("api/vendor-clients")]
 public class VendorClientsController : ControllerBase

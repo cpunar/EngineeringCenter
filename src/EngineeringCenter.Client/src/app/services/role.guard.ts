@@ -7,6 +7,9 @@ export const roleGuard: CanActivateFn = (route) => {
   const router = inject(Router);
   if (!localStorage.getItem('token')) return router.createUrlTree(['/login']);
   const roles: string[] = route.data?.['roles'] ?? [];
-  if (roles.length === 0 || roles.includes(session.role)) return true;
+  const module: string | undefined = route.data?.['module'];
+  const roleOk = roles.length === 0 || roles.includes(session.role);
+  const moduleOk = !module || session.hasModule(module);          // a feature the owner switched off is closed even by typing its address
+  if (roleOk && moduleOk) return true;
   return router.createUrlTree([session.home]);
 };

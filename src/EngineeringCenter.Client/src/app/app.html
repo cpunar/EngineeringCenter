@@ -2,31 +2,48 @@
   <div class="shell">
     <aside class="sidebar">
       <div class="brand">
-        <span class="brand-mark">🏥</span>
+        <span class="brand-mark"><app-icon name="hospital" /></span>
         <div><strong>مركز الهندسة الطبية</strong><small>{{ orgName || 'إدارة الأصول والأرشفة' }}</small></div>
       </div>
       <nav>
         @for (item of navItems; track item.path) {
-          <a class="nav-item" [routerLink]="item.path" routerLinkActive="active"><span class="ico">{{ item.icon }}</span>{{ item.label }}</a>
+          <a class="nav-item" [routerLink]="item.path" routerLinkActive="active"><span class="ico"><app-icon [name]="item.icon" /></span>{{ item.label }}</a>
         }
       </nav>
     </aside>
 
     <div class="main">
       <header class="topbar">
-        <div class="brand-mobile"><span>🏥</span><span>{{ orgName || 'مركز الهندسة الطبية' }}</span></div>
+        <div class="brand-mobile"><app-icon name="hospital" /><span>{{ orgName || 'مركز الهندسة الطبية' }}</span></div>
         <div class="user">
           <span class="name small muted">{{ fullName }} · {{ roleName }}</span>
-          @if (showBell) { <button class="btn btn-ghost btn-sm theme-btn" type="button" (click)="toggleNotifs()" aria-label="الإشعارات">🔔@if (unread > 0) { <span class="badge badge-danger" style="margin-inline-start:4px">{{ unread }}</span> }</button> }
-          <button class="btn btn-ghost btn-sm theme-btn" type="button" (click)="theme.toggle()" [attr.aria-label]="theme.mode === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'">{{ theme.mode === 'dark' ? '☀️' : '🌙' }}</button>
+          @if (showBell) { <button class="btn btn-ghost btn-sm theme-btn" type="button" (click)="toggleNotifs()" aria-label="الإشعارات"><app-icon name="bell" />@if (unread > 0) { <span class="badge badge-danger" style="margin-inline-start:4px">{{ unread }}</span> }</button> }
+          <button class="btn btn-ghost btn-sm theme-btn" type="button" (click)="theme.toggle()" [attr.aria-label]="theme.mode === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'"><app-icon [name]="theme.mode === 'dark' ? 'sun' : 'moon'" /></button>
           <button class="btn btn-ghost btn-sm" type="button" (click)="logout()">تسجيل الخروج</button>
         </div>
       </header>
-      <main class="content"><router-outlet /></main>
+      <main class="content">
+        @if (!offline.online() || offline.queue().length) {
+          <div class="offline-bar" role="status">
+            <div class="row">
+              <span>@if (!offline.online()) { لا يوجد اتصال. يمكنك متابعة العمل، وستُرسل التغييرات تلقائيًا عند عودته. } @else { تغييرات محفوظة على الجهاز بانتظار الإرسال. }
+                @if (offline.queue().length) { ({{ offline.queue().length }}) }</span>
+              @if (offline.online() && offline.queue().length) { <button class="btn btn-ghost btn-sm" type="button" (click)="offline.flush()" [disabled]="offline.flushing()">إرسال الآن</button> }
+            </div>
+            @for (q of offline.queue(); track q.id) {
+              @if (q.error) {
+                <div class="row err"><span>{{ q.label }}: {{ q.error }}</span>
+                  <span class="actions"><button class="btn btn-ghost btn-sm" type="button" (click)="offline.retry(q.id)">إعادة</button><button class="btn btn-danger btn-sm" type="button" (click)="offline.discard(q.id)">حذف</button></span></div>
+              }
+            }
+          </div>
+        }
+        <router-outlet />
+      </main>
       @if (notifOpen) {
         <div class="backdrop" (click)="notifOpen = false">
           <div class="sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
-            <div class="sheet-head"><h2>الإشعارات</h2><button class="btn btn-ghost btn-sm" type="button" (click)="notifOpen = false" aria-label="إغلاق">✕</button></div>
+            <div class="sheet-head"><h2>الإشعارات</h2><button class="btn btn-ghost btn-sm" type="button" (click)="notifOpen = false" aria-label="إغلاق"><app-icon name="close" /></button></div>
             <div class="sheet-body">
               @for (n of notifs; track n.id) {
                 <button type="button" class="doc-row" style="width:100%;text-align:start;display:block" [style.opacity]="n.isRead ? 0.6 : 1" (click)="openNotif(n)">
@@ -42,7 +59,7 @@
 
     <nav class="bottomnav">
       @for (item of navItems; track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active"><span class="ico">{{ item.icon }}</span>{{ item.label }}</a>
+        <a class="nav-item" [routerLink]="item.path" routerLinkActive="active"><span class="ico"><app-icon [name]="item.icon" /></span>{{ item.label }}</a>
       }
     </nav>
   </div>

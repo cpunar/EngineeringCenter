@@ -1,14 +1,14 @@
 <div class="page-head">
   <div><h1>العملاء وإعدادات الصيانة</h1><p class="muted small">العملاء وقواعد التفعيل وأنواع العمل وساعات العمل</p></div>
 </div>
-<div class="tabs">
+<div class="tabs tabs-gap">
   <button class="tab" [class.active]="tab === 'clients'" type="button" (click)="tab = 'clients'">العملاء</button>
   <button class="tab" [class.active]="tab === 'jobs'" type="button" (click)="tab = 'jobs'">أنواع العمل</button>
   <button class="tab" [class.active]="tab === 'hours'" type="button" (click)="tab = 'hours'">ساعات العمل</button>
 </div>
 
 @if (tab === 'clients') {
-  <div class="actions" style="margin-bottom:10px"><button class="btn btn-primary" type="button" (click)="newClient()">+ عميل جديد</button><button class="btn btn-ghost" type="button" (click)="openRedeem()">ربط مستشفى برمز دعوة</button></div>
+  <div class="actions actions-gap"><button class="btn btn-primary" type="button" (click)="newClient()">+ عميل جديد</button><button class="btn btn-ghost" type="button" (click)="openRedeem()">ربط مستشفى برمز دعوة</button></div>
   <div class="grid grid-2">
     @for (c of clients; track c.id) {
       <div class="card">
@@ -24,9 +24,9 @@
 }
 
 @if (tab === 'jobs') {
-  <div class="actions" style="margin-bottom:10px"><button class="btn btn-primary" type="button" (click)="newJob()">+ نوع عمل</button></div>
+  <div class="actions actions-gap"><button class="btn btn-primary" type="button" (click)="newJob()">+ نوع عمل</button></div>
   @for (j of jobs; track j.id) {
-    <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center">
+    <div class="card list-card">
       <div><strong>{{ j.name }}</strong> <span class="small muted">· المدة {{ j.timeLimitMinutes / 60 }} ساعة عمل</span>@if (!j.isActive) { <span class="badge badge-neutral">موقوف</span> }</div>
       <button class="btn btn-ghost btn-sm" type="button" (click)="editJob(j)">تعديل</button>
     </div>
