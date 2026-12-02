@@ -20,6 +20,7 @@
         <p class="small muted" style="margin:6px 0">{{ o.type === 'Vendor' ? 'شركة صيانة' : 'مستشفى' }} · {{ o.userCount }} مستخدم</p>
         <p class="small" style="margin:0">ينتهي الاشتراك: <strong class="ltr">{{ o.subscriptionEnd ? (o.subscriptionEnd + '').slice(0, 10) : 'بدون تاريخ' }}</strong></p>
         <p class="small" style="margin:6px 0 0">الباقة: <strong>{{ planNames[o.plan] }}</strong> · المستخدمون: <strong class="ltr">{{ o.activeUsers }} / {{ o.effectiveMaxUsers ?? '∞' }}</strong></p>
+        @if (o.separateDuties) { <p class="small" style="margin:4px 0"><span class="badge badge-info">فصل المهام مفعّل</span></p> }
         <p class="small muted" style="margin:4px 0">{{ o.customModules ? 'ميزات مخصصة' : 'ميزات الباقة' }}:
           @for (m of o.modules; track m) { <span class="badge badge-neutral" style="margin-inline-end:4px">{{ label(o, m) }}</span> }
         </p>
@@ -47,6 +48,9 @@
           }
           <div class="field"><label class="lbl">نهاية الاشتراك</label><input class="input ltr" type="date" [(ngModel)]="form.subscriptionEnd" /></div>
         </div>
+        <h3 style="margin:14px 0 8px">فصل المهام</h3>
+        <label class="switch"><span>فصل مهام الإدارة عن تقنية المعلومات<small>عند التفعيل: الحساب الأول يكون "الإدارة" وهي تنشئ حساب IT. حساب IT لا يعتمد ولا يحذف السجلات ولا يرى سجل التدقيق ولا ينشئ حسابات إدارة أو IT. عند تفعيله لمؤسسة قائمة لا بد من وجود حساب إدارة فعّال.</small></span><input type="checkbox" [(ngModel)]="form.separateDuties" /></label>
+
         <h3 style="margin:14px 0 8px">الباقة والميزات</h3>
         <div class="form-grid">
           <div class="field"><label class="lbl">الباقة</label>

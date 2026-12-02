@@ -14,7 +14,8 @@ namespace EngineeringCenter.Api.Controllers;
 
 // What a hospital sees and does about its vendors' tickets. The tickets live in the vendor's data, so every
 // query here filters on the hospital's own organization explicitly, and returns only what the hospital may see.
-[Authorize(Roles = "Admin,Engineer")]
+[Authorize(Roles = "Admin,Engineer,Manager")]
+[RequireManagement]
 [RequireModule("externalService")]
 [ApiController]
 [Route("api/hospital-service")]
@@ -57,7 +58,7 @@ public class HospitalServiceController : ControllerBase
     private async Task<IQueryable<Ticket>> VisibleAsync(int me)
     {
         var q = Mine(me);
-        if (User.IsInRole("Admin")) return q;
+        if ((User.IsInRole("Admin") || User.IsInRole("Manager"))) return q;
         var depts = await _db.UserDepartments.Where(ud => ud.User.Username == Me).Select(ud => ud.DepartmentId).ToListAsync();
         return q.Where(t => t.HospitalDepartmentId != null && depts.Contains(t.HospitalDepartmentId.Value));
     }
@@ -95,7 +96,7 @@ public class HospitalServiceController : ControllerBase
     {
         var me = _tenant.OrganizationId!.Value;
         var q = _db.MaintenancePlans.IgnoreQueryFilters().Where(p => p.IsActive && p.HospitalDeviceId != null && p.VendorClient.HospitalOrganizationId == me);
-        if (!User.IsInRole("Admin"))
+        if (!(User.IsInRole("Admin") || User.IsInRole("Manager")))
         {
             var depts = await _db.UserDepartments.Where(ud => ud.User.Username == Me).Select(ud => ud.DepartmentId).ToListAsync();
             q = q.Where(p => p.HospitalDepartmentId != null && depts.Contains(p.HospitalDepartmentId.Value));

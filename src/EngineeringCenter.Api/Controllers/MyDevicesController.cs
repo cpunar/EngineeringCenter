@@ -66,7 +66,7 @@ namespace EngineeringCenter.Api.Controllers
                 .Where(u => u.IsActive && u.Role == UserRole.Engineer && u.UserDepartments.Any(ud => ud.DepartmentId == device.DepartmentId))
                 .Select(u => u.Id).ToListAsync();
             if (engineerIds.Count == 0)   // nobody responsible yet: tell the admins instead
-                engineerIds = await _context.Users.Where(u => u.IsActive && u.Role == UserRole.Admin).Select(u => u.Id).ToListAsync();
+                engineerIds = await _context.Users.Where(u => u.IsActive && (u.Role == UserRole.Admin || u.Role == UserRole.Manager)).Select(u => u.Id).ToListAsync();
 
             foreach (var uid in engineerIds)
                 _context.Notifications.Add(new Notification

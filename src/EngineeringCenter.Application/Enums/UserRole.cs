@@ -7,6 +7,7 @@ namespace EngineeringCenter.Application.Enums
         Engineer = 0,               // was "User" (same stored value 0)
         Admin = 1,
         DepartmentTechnician = 3,   // الفني المسؤول عن القسم
+        Manager = 9,                // الإدارة: sees everything, approves (used when the owner switches on separate duties)
 
         // Platform owner (never inside an organization)
         SuperAdmin = 2,

@@ -10,7 +10,7 @@ using System.Security.Claims;
 namespace EngineeringCenter.Api.Controllers
 {
     // The Engineer's inbox: fault reports for devices of their departments (Admin sees all).
-    [Authorize(Roles = "Admin,Engineer")]
+    [Authorize(Roles = "Admin,Engineer,Manager")]
     [ApiController]
     [Route("api/fault-reports")]
     public class FaultReportsController : ControllerBase

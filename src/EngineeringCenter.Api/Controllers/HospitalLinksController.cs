@@ -14,7 +14,8 @@ namespace EngineeringCenter.Api.Controllers;
 
 // The hospital side of the link to a maintenance vendor: it creates an invitation code (its acceptance);
 // the vendor redeems the code (its acceptance). Only then is the link active.
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,Manager")]
+[RequireManagement]
 [RequireModule("externalService")]
 [ApiController]
 [Route("api/hospital-links")]

@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EngineeringCenter.Api.Controllers
 {
-    [Authorize(Roles = "Admin,Engineer")]
+    [Authorize(Roles = "Admin,Engineer,Manager")]
     [RequireModule("companies")]
     [ApiController]
     [Route("api/[controller]")]
@@ -120,7 +120,8 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Company added successfully", Id = company.Id });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Manager")]
+        [RequireManagement]
         [HttpPut("{id:int}")]
         public async Task<IActionResult> UpdateCompany(int id, [FromBody] SaveCompanyRequest dto)
         {
@@ -149,7 +150,8 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         // ---- contact persons ----
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Manager")]
+        [RequireManagement]
         [HttpPost("{id:int}/contacts")]
         public async Task<IActionResult> AddContact(int id, [FromBody] SaveCompanyContactRequest dto)
         {
@@ -169,7 +171,8 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { contact.Id });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Manager")]
+        [RequireManagement]
         [HttpPut("contacts/{contactId:int}")]
         public async Task<IActionResult> UpdateContact(int contactId, [FromBody] SaveCompanyContactRequest dto)
         {
@@ -185,7 +188,8 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Contact updated." });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Manager")]
+        [RequireManagement]
         [HttpDelete("contacts/{contactId:int}")]
         public async Task<IActionResult> DeleteContact(int contactId)
         {

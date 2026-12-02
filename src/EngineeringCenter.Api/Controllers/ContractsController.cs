@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace EngineeringCenter.Api.Controllers
 {
     // Contracts and warranties. Visible to admins and to users with the overview permission.
-    [Authorize(Roles = "Admin,Engineer")]
+    [Authorize(Roles = "Admin,Engineer,Manager")]
+    [RequireManagement]
     [RequireModule("contracts")]
     [ApiController]
     [Route("api/[controller]")]
@@ -98,7 +99,8 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Contracts = contracts, Warranties = warranties });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Manager")]
+        [RequireManagement]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] SaveContractRequest dto)
         {
@@ -122,7 +124,8 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { contract.Id });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Manager")]
+        [RequireManagement]
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(int id, [FromBody] SaveContractRequest dto)
         {
@@ -149,7 +152,8 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Contract updated." });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Manager")]
+        [RequireManagement]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {

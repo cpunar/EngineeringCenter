@@ -18,6 +18,8 @@ namespace EngineeringCenter.Application.Entities
         // Plan, user limit and modules are set by the platform owner only.
         public PlanType Plan { get; set; } = PlanType.Basic;
         public int? MaxUsers { get; set; }                   // null = the plan's default limit
-        public string? ModulesOverride { get; set; }         // comma separated keys; null = the plan's default modules
+        // Separate duties: management oversees and approves, IT only runs accounts and the system (see DutyRules).
+    public bool SeparateDuties { get; set; }
+    public string? ModulesOverride { get; set; }         // comma separated keys; null = the plan's default modules
     }
 }

@@ -22,29 +22,29 @@ import { VendorTicketsComponent } from './pages/vendor-tickets/vendor-tickets';
 import { PlansComponent } from './pages/plans/plans';
 import { roleGuard } from './services/role.guard';
 
-const hospitalStaff = { roles: ['Admin', 'Engineer'] };
+const hospitalStaff = { roles: ['Admin', 'Manager', 'Engineer'] };
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
-  { path: 'dashboard', component: DashboardComponent, canActivate: [roleGuard], data: { ...hospitalStaff, module: 'dashboard' } },
+  { path: 'dashboard', component: DashboardComponent, canActivate: [roleGuard], data: { ...hospitalStaff, management: true, module: 'dashboard' } },
   { path: 'devices', component: DevicesComponent, canActivate: [roleGuard], data: hospitalStaff },
-  { path: 'requests', component: RequestsComponent, canActivate: [roleGuard], data: { ...hospitalStaff, module: 'requests' } },
-  { path: 'contracts', component: ContractsComponent, canActivate: [roleGuard], data: { ...hospitalStaff, module: 'contracts' } },
-  { path: 'store', component: StoreComponent, canActivate: [roleGuard], data: { ...hospitalStaff, module: 'store' } },
+  { path: 'requests', component: RequestsComponent, canActivate: [roleGuard], data: { ...hospitalStaff, management: true, module: 'requests' } },
+  { path: 'contracts', component: ContractsComponent, canActivate: [roleGuard], data: { ...hospitalStaff, management: true, module: 'contracts' } },
+  { path: 'store', component: StoreComponent, canActivate: [roleGuard], data: { ...hospitalStaff, management: true, module: 'store' } },
   { path: 'companies', component: CompaniesComponent, canActivate: [roleGuard], data: { ...hospitalStaff, module: 'companies' } },
   { path: 'company/:id', component: CompanyDetailsComponent, canActivate: [roleGuard], data: { ...hospitalStaff, module: 'companies' } },
   { path: 'technicians', component: TechniciansComponent, canActivate: [roleGuard], data: hospitalStaff },
   { path: 'fault-reports', component: FaultReportsComponent, canActivate: [roleGuard], data: hospitalStaff },
   { path: 'my-devices', component: MyDevicesComponent, canActivate: [roleGuard], data: { roles: ['DepartmentTechnician'] } },
-  { path: 'admin', component: AdminComponent, canActivate: [roleGuard], data: { roles: ['Admin', 'VendorIT'] } },
+  { path: 'admin', component: AdminComponent, canActivate: [roleGuard], data: { roles: ['Admin', 'Manager', 'VendorIT', 'VendorManagement'] } },
   { path: 'teams', component: TeamsComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement', 'TeamLead'], module: 'teams' } },
-  { path: 'audit', component: AuditComponent, canActivate: [roleGuard], data: { roles: ['Admin', 'VendorIT', 'VendorManagement'] } },
+  { path: 'audit', component: AuditComponent, canActivate: [roleGuard], data: { roles: ['Admin', 'Manager', 'VendorIT', 'VendorManagement'], management: true } },
   { path: 'inventory', component: InventoryComponent, canActivate: [roleGuard], data: { roles: ['VendorInventory', 'VendorIT', 'VendorManagement', 'TeamLead', 'FieldEngineer'], module: 'inventory' } },
   { path: 'tickets', component: TicketsComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement', 'TeamLead', 'FieldEngineer'], module: 'tickets' } },
   { path: 'plans', component: PlansComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement', 'TeamLead'], module: 'plans' } },
   { path: 'vendor-clients', component: VendorClientsComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement'], module: 'tickets' } },
-  { path: 'vendor-tickets', component: VendorTicketsComponent, canActivate: [roleGuard], data: { ...hospitalStaff, module: 'externalService' } },
+  { path: 'vendor-tickets', component: VendorTicketsComponent, canActivate: [roleGuard], data: { ...hospitalStaff, management: true, module: 'externalService' } },
   { path: 'vendor-home', component: VendorHomeComponent, canActivate: [roleGuard], data: { roles: ['VendorIT', 'VendorManagement', 'TeamLead', 'FieldEngineer', 'VendorInventory'] } },
   { path: 'organizations', component: OrganizationsComponent, canActivate: [roleGuard], data: { roles: ['SuperAdmin'] } }
 ];

@@ -20,6 +20,7 @@ public class OrganizationConfiguration : Microsoft.EntityFrameworkCore.IEntityTy
         b.Property(x => x.Type).HasConversion<int>();
         // organizations that existed before plans keep everything they had
         b.Property(x => x.Plan).HasConversion<int>().HasDefaultValue(EngineeringCenter.Application.Enums.PlanType.Enterprise);
+        b.Property(x => x.SeparateDuties).HasDefaultValue(false);
         b.Property(x => x.ModulesOverride).HasMaxLength(500);
     }
 }
