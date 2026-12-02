@@ -13,8 +13,11 @@ namespace EngineeringCenter.Api.Tenancy
         public const string Requests = "requests";
         public const string Store = "store";
 
+        // Admin and Manager see every department.
+        public static bool IsAllSeeing(ClaimsPrincipal user) => user.IsInRole("Admin") || user.IsInRole("Manager");
+
         public static bool Has(ClaimsPrincipal user, string perm) =>
-            user.IsInRole("Admin") || user.HasClaim(PermClaim, perm);
+            IsAllSeeing(user) || user.HasClaim(PermClaim, perm);
 
         // Strict: the permission itself, without the admin shortcut.
         public static bool HasOnly(ClaimsPrincipal user, string perm) => user.HasClaim(PermClaim, perm);
@@ -25,7 +28,7 @@ namespace EngineeringCenter.Api.Tenancy
         // Unlike AllowedDepartmentIdsAsync this ignores the "overview" permission.
         public static async Task<List<int>?> ManageableDepartmentIdsAsync(AppDbContext db, ClaimsPrincipal user)
         {
-            if (user.IsInRole("Admin")) return null;
+            if (IsAllSeeing(user)) return null;
             var username = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(username)) return new List<int>();
             return await db.Users.Where(u => u.Username == username)
@@ -40,7 +43,7 @@ namespace EngineeringCenter.Api.Tenancy
         // null = all departments
         public static async Task<List<int>?> AllowedDepartmentIdsAsync(AppDbContext db, ClaimsPrincipal user)
         {
-            if (user.IsInRole("Admin") || user.HasClaim(PermClaim, Overview)) return null;
+            if (IsAllSeeing(user) || user.HasClaim(PermClaim, Overview)) return null;
 
             var username = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(username)) return new List<int>();

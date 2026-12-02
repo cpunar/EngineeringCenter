@@ -72,7 +72,7 @@ public class TicketService
         var deptEngineers = t.HospitalDepartmentId == null ? new List<int>() :
             await _db.UserDepartments.IgnoreQueryFilters().Where(ud => ud.User.OrganizationId == org && ud.DepartmentId == t.HospitalDepartmentId).Select(ud => ud.UserId).ToListAsync();
         var ids = await _db.Users.IgnoreQueryFilters()
-            .Where(u => u.OrganizationId == org && u.IsActive && (u.Role == UserRole.Admin || (u.Role == UserRole.Engineer && deptEngineers.Contains(u.Id)))).Select(u => u.Id).ToListAsync();
+            .Where(u => u.OrganizationId == org && u.IsActive && (u.Role == UserRole.Admin || u.Role == UserRole.Manager || (u.Role == UserRole.Engineer && deptEngineers.Contains(u.Id)))).Select(u => u.Id).ToListAsync();
         foreach (var id in ids) _db.Notifications.Add(new Notification { OrganizationId = org, UserId = id, Title = title, Body = body, LinkPath = "/vendor-tickets" });
     }
 

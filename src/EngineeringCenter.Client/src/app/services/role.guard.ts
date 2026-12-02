@@ -9,7 +9,8 @@ export const roleGuard: CanActivateFn = (route) => {
   const roles: string[] = route.data?.['roles'] ?? [];
   const module: string | undefined = route.data?.['module'];
   const roleOk = roles.length === 0 || roles.includes(session.role);
-  const moduleOk = !module || session.hasModule(module);          // a feature the owner switched off is closed even by typing its address
-  if (roleOk && moduleOk) return true;
+  const moduleOk = !module || session.hasModule(module);
+  const managementOk = !route.data?.['management'] || !session.isRestrictedIT;     // closed to IT when duties are separated          // a feature the owner switched off is closed even by typing its address
+  if (roleOk && moduleOk && managementOk) return true;
   return router.createUrlTree([session.home]);
 };

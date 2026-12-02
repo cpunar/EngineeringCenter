@@ -91,7 +91,7 @@ public class PeriodicMaintenanceService
         if (hosp == null || p.HospitalDeviceId == null) return;
         var deptEngineers = p.HospitalDepartmentId == null ? new List<int>() :
             await _db.UserDepartments.IgnoreQueryFilters().Where(ud => ud.User.OrganizationId == hosp && ud.DepartmentId == p.HospitalDepartmentId).Select(ud => ud.UserId).ToListAsync();
-        var staff = await _db.Users.IgnoreQueryFilters().Where(u => u.OrganizationId == hosp && u.IsActive && (u.Role == UserRole.Admin || (u.Role == UserRole.Engineer && deptEngineers.Contains(u.Id)))).Select(u => u.Id).ToListAsync();
+        var staff = await _db.Users.IgnoreQueryFilters().Where(u => u.OrganizationId == hosp && u.IsActive && (u.Role == UserRole.Admin || u.Role == UserRole.Manager || (u.Role == UserRole.Engineer && deptEngineers.Contains(u.Id)))).Select(u => u.Id).ToListAsync();
         foreach (var id in staff) _db.Notifications.Add(new Notification { OrganizationId = hosp, UserId = id, Title = title, Body = body, LinkPath = "/vendor-tickets" });
     }
 

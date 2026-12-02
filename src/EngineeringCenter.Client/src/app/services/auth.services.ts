@@ -18,7 +18,7 @@ export class AuthService {
     return this.http.post<any>(`${this.apiUrl}/login`, credentials);
   }
 
-  saveToken(token: string, username: string, role: string, fullName: string, orgName?: string, perms: string[] = [], orgType?: string, modules: string[] = []) {
+  saveToken(token: string, username: string, role: string, fullName: string, orgName?: string, perms: string[] = [], orgType?: string, modules: string[] = [], separate = false) {
     localStorage.setItem('token', token);
     localStorage.setItem('username', username);
     localStorage.setItem('role', role);
@@ -27,6 +27,7 @@ export class AuthService {
     localStorage.setItem('perms', JSON.stringify(perms ?? []));
     localStorage.setItem('orgType', orgType ?? '');
     localStorage.setItem('modules', JSON.stringify(modules ?? []));
+    localStorage.setItem('separate', separate ? '1' : '0');
     this.loggedIn.next(true);
   }
 
@@ -39,6 +40,7 @@ export class AuthService {
     localStorage.removeItem('perms');
     localStorage.removeItem('orgType');
     localStorage.removeItem('modules');
+    localStorage.removeItem('separate');
     this.loggedIn.next(false);
     this.router.navigate(['/login']);
   }

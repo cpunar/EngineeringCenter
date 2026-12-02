@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { session, roleLabel, HOSPITAL_ROLE_OPTIONS, VENDOR_ROLE_OPTIONS, ROLE_VALUES } from '../../services/session';
+import { session, roleLabel, HOSPITAL_ROLE_OPTIONS, VENDOR_ROLE_OPTIONS, ROLE_VALUES, PRIVILEGED_ROLE_VALUES } from '../../services/session';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -13,7 +13,11 @@ import { FormsModule } from '@angular/forms';
 
 export class AdminComponent implements OnInit {
   activeTab = 'users'; // Default tab
-  roleOptions = session.orgType === 'Vendor' ? VENDOR_ROLE_OPTIONS : HOSPITAL_ROLE_OPTIONS;
+  // IT may only hand out operational roles once duties are separated; management can hand out any role.
+  roleOptions = (session.orgType === 'Vendor' ? VENDOR_ROLE_OPTIONS : HOSPITAL_ROLE_OPTIONS)
+    .filter(r => !session.isRestrictedIT || !PRIVILEGED_ROLE_VALUES.includes(r.value));
+  // management sees the users screen only; the system screens belong to IT
+  isIT = session.isOrgAdmin;
   roleLabel = roleLabel;
   get isVendor() { return session.orgType === 'Vendor'; }
   

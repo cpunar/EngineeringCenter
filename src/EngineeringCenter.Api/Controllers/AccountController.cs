@@ -18,8 +18,8 @@ public class AccountController : ControllerBase
     [HttpGet("modules")]
     public async Task<IActionResult> Modules()
     {
-        if (_tenant.OrganizationId == null) return Ok(new { Modules = Array.Empty<string>(), MaxUsers = (int?)null });
+        if (_tenant.OrganizationId == null) return Ok(new { Modules = Array.Empty<string>(), MaxUsers = (int?)null, SeparateDuties = false });
         var a = await _access.GetAsync(_tenant.OrganizationId.Value);
-        return Ok(new { Modules = a?.Modules.ToArray() ?? Array.Empty<string>(), a?.MaxUsers });
+        return Ok(new { Modules = a?.Modules.ToArray() ?? Array.Empty<string>(), a?.MaxUsers, SeparateDuties = a?.SeparateDuties ?? false });
     }
 }

@@ -1,3 +1,4 @@
+using EngineeringCenter.Api.Tenancy;
 using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -5,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EngineeringCenter.Api.Controllers
 {
-    [Authorize(Roles = "Admin,VendorIT,VendorManagement")]
+    [Authorize(Roles = "Admin,Manager,VendorIT,VendorManagement")]
+    [RequireManagement]
     [ApiController]
     [Route("api/[controller]")]
     public class AuditController : ControllerBase

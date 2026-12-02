@@ -284,7 +284,7 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         // The department can't be changed here. Maintenance company, warranty and state can.
-        [Authorize(Roles = "Admin,Engineer")]
+        [Authorize(Roles = "Admin,Engineer,Manager")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateDevice(int id, [FromBody] UpdateDeviceRequest dto)
         {
@@ -329,7 +329,7 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Device updated successfully." });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Manager")]
         [HttpPut("{id}/department")]
         public async Task<IActionResult> MoveToDepartment(int id, [FromBody] MoveDeviceRequest dto)
         {
@@ -353,7 +353,7 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Device moved successfully.", device.DepartmentId });
         }
 
-        [Authorize(Roles = "Admin,Engineer")]
+        [Authorize(Roles = "Admin,Engineer,Manager")]
         [HttpPost]
         public async Task<IActionResult> CreateDevice([FromBody] CreateDeviceRequest dto)
         {
@@ -440,7 +440,7 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Device added successfully", InternalId = newInternalId, DepartmentId = deptId });
         }
 
-        [Authorize(Roles = "Admin,Engineer")]
+        [Authorize(Roles = "Admin,Engineer,Manager")]
         [HttpGet("stats")]
         public async Task<IActionResult> GetDashboardStats()
         {
@@ -475,7 +475,8 @@ namespace EngineeringCenter.Api.Controllers
             });
         }
 
-        [Authorize(Roles = "Admin,Engineer")]
+        [Authorize(Roles = "Admin,Engineer,Manager")]
+        [RequireManagement]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteDevice(int id)
         {
@@ -494,7 +495,7 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Message = "Device deleted successfully." });
         }
 
-        [Authorize(Roles = "Admin,Engineer")]
+        [Authorize(Roles = "Admin,Engineer,Manager")]
         [HttpPost("export")]
         public async Task<IActionResult> ExportDevices([FromBody] ExportDevicesRequest request)
         {

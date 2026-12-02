@@ -11,7 +11,7 @@ using System.Security.Claims;
 namespace EngineeringCenter.Api.Controllers
 {
     // Engineers (for devices in their own departments) and Admin assign department technicians to devices.
-    [Authorize(Roles = "Admin,Engineer")]
+    [Authorize(Roles = "Admin,Engineer,Manager")]
     [ApiController]
     [Route("api/[controller]")]
     public class TechniciansController : ControllerBase

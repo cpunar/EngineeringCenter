@@ -6,7 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace EngineeringCenter.Infrastructure.Services;
 
-public record OrgAccess(HashSet<string> Modules, int? MaxUsers, OrganizationType Type);
+public record OrgAccess(HashSet<string> Modules, int? MaxUsers, OrganizationType Type, bool SeparateDuties = false);
 
 // What an organization may use. Read from the database (cached for a minute, and cleared when the owner changes it),
 // so a change by the platform owner applies to everyone without logging in again.
@@ -22,10 +22,12 @@ public class ModuleAccess
         if (_cache.TryGetValue(Key(orgId), out OrgAccess? hit)) return hit;
         var org = await _db.Organizations.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orgId);
         if (org == null) return null;
-        var access = new OrgAccess(ModuleCatalog.Effective(org).ToHashSet(), ModuleCatalog.EffectiveMaxUsers(org), org.Type);
+        var access = new OrgAccess(ModuleCatalog.Effective(org).ToHashSet(), ModuleCatalog.EffectiveMaxUsers(org), org.Type, org.SeparateDuties);
         _cache.Set(Key(orgId), access, TimeSpan.FromMinutes(1));
         return access;
     }
+
+    public async Task<bool> IsSeparatedAsync(int orgId) => (await GetAsync(orgId))?.SeparateDuties ?? false;
 
     public void Invalidate(int orgId) => _cache.Remove(Key(orgId));
 

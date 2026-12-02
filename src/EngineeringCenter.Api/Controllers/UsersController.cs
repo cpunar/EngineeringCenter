@@ -1,6 +1,7 @@
 using EngineeringCenter.Api.Dtos;
 using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
+using EngineeringCenter.Application.Tenancy;
 using EngineeringCenter.Infrastructure.Persistence;
 using EngineeringCenter.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -15,7 +16,7 @@ using System.Threading.Tasks;
 namespace EngineeringCenter.Api.Controllers
 {
     // User management is Admin-only (before, any logged-in user could list and create users).
-    [Authorize(Roles = "Admin,VendorIT")]
+    [Authorize(Roles = "Admin,VendorIT,Manager,VendorManagement")]
     [ApiController]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
@@ -38,9 +39,20 @@ namespace EngineeringCenter.Api.Controllers
 
         private string? CurrentUsername => User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-        // True if at least one OTHER active admin exists besides the given user
+        // True if at least one OTHER active account in charge (IT or management) exists besides the given user
         private Task<bool> AnotherActiveAdminExistsAsync(int excludeUserId) =>
-            _context.Users.AnyAsync(u => u.Id != excludeUserId && u.IsActive && (u.Role == UserRole.Admin || u.Role == UserRole.VendorIT));
+            _context.Users.AnyAsync(u => u.Id != excludeUserId && u.IsActive &&
+                (u.Role == UserRole.Admin || u.Role == UserRole.VendorIT || u.Role == UserRole.Manager || u.Role == UserRole.VendorManagement));
+
+        // With separate duties, IT may only handle operational accounts; creating or changing IT and management accounts is management's job.
+        private async Task<string?> DutyErrorAsync(params UserRole[] roles)
+        {
+            if (!int.TryParse(User.FindFirst("org")?.Value, out var orgId)) return null;
+            if (!Enum.TryParse<UserRole>(User.FindFirst(ClaimTypes.Role)?.Value, out var caller)) return null;
+            var separated = await _access.IsSeparatedAsync(orgId);
+            return roles.All(r => DutyRules.MayManageAccount(caller, r, separated)) ? null
+                : "In this organization only management can create or change IT and management accounts.";
+        }
 
         // Checks the role against the type of the caller's organization (hospital or vendor).
         private async Task<string?> RoleErrorAsync(UserRole role)
@@ -105,6 +117,9 @@ namespace EngineeringCenter.Api.Controllers
             var roleError = await RoleErrorAsync(dto.Role);
             if (roleError != null) return BadRequest(roleError);
 
+            var dutyError = await DutyErrorAsync(dto.Role);
+            if (dutyError != null) return StatusCode(403, dutyError);
+
             var limitError = await _access.CanActivateUserAsync(_tenant.OrganizationId!.Value);   // the plan's user limit
             if (limitError != null) return BadRequest(limitError);
 
@@ -156,9 +171,14 @@ namespace EngineeringCenter.Api.Controllers
             var roleError = await RoleErrorAsync(dto.Role);
             if (roleError != null) return BadRequest(roleError);
 
+            // Anyone may edit their own account as long as their role stays the same (IT can still keep their own details up to date).
+            bool editingSelfSameRole = string.Equals(user.Username, CurrentUsername, StringComparison.OrdinalIgnoreCase) && user.Role == dto.Role;
+            var dutyError = editingSelfSameRole ? null : await DutyErrorAsync(user.Role, dto.Role);
+            if (dutyError != null) return StatusCode(403, dutyError);
+
             bool isSelf = string.Equals(user.Username, CurrentUsername, StringComparison.OrdinalIgnoreCase);
-            bool wasActiveAdmin = user.IsActive && RoleRules.IsOrgAdmin(user.Role);
-            bool willBeActiveAdmin = dto.IsActive && RoleRules.IsOrgAdmin(dto.Role);
+            bool wasActiveAdmin = user.IsActive && RoleRules.IsPrivileged(user.Role);
+            bool willBeActiveAdmin = dto.IsActive && RoleRules.IsPrivileged(dto.Role);
 
             // Never leave the system without an active admin
             if (wasActiveAdmin && !willBeActiveAdmin && !await AnotherActiveAdminExistsAsync(user.Id))
@@ -237,7 +257,10 @@ namespace EngineeringCenter.Api.Controllers
             if (string.Equals(user.Username, CurrentUsername, StringComparison.OrdinalIgnoreCase))
                 return BadRequest("You can't delete your own account.");
 
-            if (user.IsActive && RoleRules.IsOrgAdmin(user.Role) && !await AnotherActiveAdminExistsAsync(user.Id))
+            var dutyError = await DutyErrorAsync(user.Role);
+            if (dutyError != null) return StatusCode(403, dutyError);
+
+            if (user.IsActive && RoleRules.IsPrivileged(user.Role) && !await AnotherActiveAdminExistsAsync(user.Id))
                 return BadRequest("You can't delete the last active admin.");
 
             _context.UserDepartments.RemoveRange(user.UserDepartments);

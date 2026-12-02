@@ -11,7 +11,8 @@ using System.Security.Claims;
 namespace EngineeringCenter.Api.Controllers
 {
     // مخزن الكهنة: used-up parts and out-of-service devices. Admin and the store keeper only.
-    [Authorize(Roles = "Admin,Engineer")]
+    [Authorize(Roles = "Admin,Engineer,Manager")]
+    [RequireManagement]
     [RequireModule("store")]
     [ApiController]
     [Route("api/[controller]")]
@@ -106,7 +107,8 @@ namespace EngineeringCenter.Api.Controllers
         }
 
         // Puts the original device back into service and removes it from the store.
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Manager")]
+        [RequireManagement]
         [HttpPost("{id:int}/restore-device")]
         public async Task<IActionResult> RestoreDevice(int id)
         {

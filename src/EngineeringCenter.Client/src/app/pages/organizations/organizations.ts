@@ -49,12 +49,12 @@ export class OrganizationsComponent implements OnInit {
   openNew() {
     this.form = { id: null, name: '', type: 0, contactInfo: '', subscriptionEnd: '', isActive: true,
                   adminUsername: '', adminPassword: '', adminFullName: '',
-                  plan: 0, maxUsers: null, custom: false, modules: [] };
+                  plan: 0, maxUsers: null, custom: false, modules: [], separateDuties: false };
   }
   openEdit(o: any) {
     this.form = { id: o.id, name: o.name, type: o.type === 'Vendor' ? 1 : 0, contactInfo: o.contactInfo ?? '',
                   subscriptionEnd: o.subscriptionEnd ? String(o.subscriptionEnd).slice(0, 10) : '', isActive: o.isActive,
-                  plan: o.plan, maxUsers: o.maxUsers ?? null, custom: !!o.customModules, modules: [...(o.modules ?? [])] };
+                  plan: o.plan, maxUsers: o.maxUsers ?? null, custom: !!o.customModules, modules: [...(o.modules ?? [])], separateDuties: !!o.separateDuties };
   }
   close() { this.form = null; }
 
@@ -66,7 +66,7 @@ export class OrganizationsComponent implements OnInit {
   }
 
   private planFields(f: any) {
-    return { plan: Number(f.plan), maxUsers: f.maxUsers === null || f.maxUsers === '' ? null : Number(f.maxUsers), modules: f.custom ? f.modules : null };
+    return { plan: Number(f.plan), separateDuties: !!f.separateDuties, maxUsers: f.maxUsers === null || f.maxUsers === '' ? null : Number(f.maxUsers), modules: f.custom ? f.modules : null };
   }
 
   save() {
@@ -86,7 +86,7 @@ export class OrganizationsComponent implements OnInit {
 
   toggle(o: any) {
     this.http.put(`${this.api}/${o.id}`, { name: o.name, contactInfo: o.contactInfo, subscriptionEnd: o.subscriptionEnd, isActive: !o.isActive,
-      ...this.planFields({ plan: o.plan, maxUsers: o.maxUsers, custom: !!o.customModules, modules: o.modules ?? [] }) })
+      ...this.planFields({ plan: o.plan, maxUsers: o.maxUsers, custom: !!o.customModules, modules: o.modules ?? [], separateDuties: o.separateDuties }) })
       .subscribe({ next: () => this.load(), error: () => this.notify('تعذر التغيير') });
   }
 

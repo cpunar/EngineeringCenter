@@ -72,6 +72,7 @@ namespace EngineeringCenter.Api.Controllers
             string? orgType = null;
             List<string>? modules = null;
             int? maxUsers = null;
+            bool separateDuties = false;
             if (user.OrganizationId != null)
             {
                 var org = await _context.Organizations.FirstOrDefaultAsync(o => o.Id == user.OrganizationId);
@@ -83,6 +84,7 @@ namespace EngineeringCenter.Api.Controllers
                 orgType = org.Type.ToString();
                 modules = Application.Tenancy.ModuleCatalog.Effective(org);
                 maxUsers = Application.Tenancy.ModuleCatalog.EffectiveMaxUsers(org);
+                separateDuties = org.SeparateDuties;
                 // the mobile app is a feature the owner can switch off per organization
                 if (Request.Headers["X-Client"] == "mobile" && !modules.Contains(Application.Tenancy.ModuleCatalog.MobileApp))
                     return StatusCode(403, new { Message = "The mobile app is not included in your plan." });
@@ -110,7 +112,8 @@ namespace EngineeringCenter.Api.Controllers
                 OrganizationName = orgName,
                 OrganizationType = orgType,
                 Modules = modules,
-                MaxUsers = maxUsers
+                MaxUsers = maxUsers,
+                SeparateDuties = separateDuties
             });
         }
 

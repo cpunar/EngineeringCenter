@@ -55,7 +55,7 @@ namespace EngineeringCenter.Api.Controllers
             {
                 x.Org.Id, x.Org.Name, Type = x.Org.Type.ToString(), x.Org.ContactInfo, x.Org.IsActive, x.Org.SubscriptionEnd, x.Org.CreatedAt,
                 x.UserCount, x.ActiveUsers,
-                Plan = (int)x.Org.Plan, x.Org.MaxUsers, EffectiveMaxUsers = Application.Tenancy.ModuleCatalog.EffectiveMaxUsers(x.Org),
+                Plan = (int)x.Org.Plan, x.Org.SeparateDuties, x.Org.MaxUsers, EffectiveMaxUsers = Application.Tenancy.ModuleCatalog.EffectiveMaxUsers(x.Org),
                 Modules = Application.Tenancy.ModuleCatalog.Effective(x.Org), CustomModules = x.Org.ModulesOverride != null
             });
             return Ok(orgs);
@@ -89,6 +89,7 @@ namespace EngineeringCenter.Api.Controllers
                 SubscriptionEnd = dto.SubscriptionEnd?.ToUniversalTime(),
                 IsActive = true,
                 Plan = dto.Plan,
+                SeparateDuties = dto.SeparateDuties,
                 MaxUsers = dto.MaxUsers,
                 ModulesOverride = dto.Modules == null ? null : string.Join(',', Application.Tenancy.ModuleCatalog.Clean(dto.Type, dto.Modules))
             };
@@ -100,7 +101,7 @@ namespace EngineeringCenter.Api.Controllers
                 OrganizationId = org.Id,
                 Username = dto.AdminUsername.Trim(),
                 FullName = dto.AdminFullName,
-                Role = RoleRules.FirstAccountRole(org.Type),
+                Role = RoleRules.FirstAccountRole(org.Type, org.SeparateDuties),
                 IsActive = true
             };
             admin.PasswordHash = Hasher.HashPassword(admin, dto.AdminPassword);
@@ -127,15 +128,21 @@ namespace EngineeringCenter.Api.Controllers
             var limitError = Validate(dto.MaxUsers);
             if (limitError != null) return BadRequest(limitError);
 
-            var before = $"plan={org.Plan}; maxUsers={Application.Tenancy.ModuleCatalog.EffectiveMaxUsers(org)}; modules={string.Join('|', Application.Tenancy.ModuleCatalog.Effective(org))}";
+            // Turning separate duties on needs someone from management to hand the system over to.
+            if (dto.SeparateDuties && !org.SeparateDuties &&
+                !await _context.Users.IgnoreQueryFilters().AnyAsync(u => u.OrganizationId == id && u.IsActive && (u.Role == UserRole.Manager || u.Role == UserRole.VendorManagement)))
+                return BadRequest("Create an active management account in this organization first, then switch separate duties on.");
+
+            var before = $"plan={org.Plan}; separate={org.SeparateDuties}; maxUsers={Application.Tenancy.ModuleCatalog.EffectiveMaxUsers(org)}; modules={string.Join('|', Application.Tenancy.ModuleCatalog.Effective(org))}";
             org.Name = name;
             org.ContactInfo = dto.ContactInfo;
             org.SubscriptionEnd = dto.SubscriptionEnd?.ToUniversalTime();
             org.IsActive = dto.IsActive;
             org.Plan = dto.Plan;
+            org.SeparateDuties = dto.SeparateDuties;
             org.MaxUsers = dto.MaxUsers;
             org.ModulesOverride = dto.Modules == null ? null : string.Join(',', Application.Tenancy.ModuleCatalog.Clean(org.Type, dto.Modules));
-            var after = $"plan={org.Plan}; maxUsers={Application.Tenancy.ModuleCatalog.EffectiveMaxUsers(org)}; modules={string.Join('|', Application.Tenancy.ModuleCatalog.Effective(org))}";
+            var after = $"plan={org.Plan}; separate={org.SeparateDuties}; maxUsers={Application.Tenancy.ModuleCatalog.EffectiveMaxUsers(org)}; modules={string.Join('|', Application.Tenancy.ModuleCatalog.Effective(org))}";
             // the change is written to the organization's own audit log, in the same save
             if (before != after)
                 _context.AuditLogs.Add(new AuditLog { OrganizationId = org.Id, ActorUsername = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "owner", Action = "org.plan", EntityType = nameof(Organization), EntityId = org.Name, Details = $"{before} => {after}" });

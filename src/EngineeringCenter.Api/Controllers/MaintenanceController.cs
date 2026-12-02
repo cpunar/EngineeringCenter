@@ -10,7 +10,7 @@ using System.Security.Claims;
 
 namespace EngineeringCenter.Api.Controllers
 {
-    [Authorize(Roles = "Admin,Engineer")]
+    [Authorize(Roles = "Admin,Engineer,Manager")]
     [RequireModule("maintenance")]
     [ApiController]
     [Route("api/[controller]")]
@@ -96,7 +96,8 @@ namespace EngineeringCenter.Api.Controllers
             return Ok(new { Count = devices.Count });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Manager")]
+        [RequireManagement]
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {

@@ -9,7 +9,7 @@ import { ThemeService } from './services/theme.service';
 import { session, roleLabel } from './services/session';
 import { OfflineService } from './services/offline.service';
 
-interface NavItem { path: string; label: string; icon: string; module?: string; }
+interface NavItem { path: string; label: string; icon: string; module?: string; management?: boolean; }
 
 @Component({
   selector: 'app-root',
@@ -34,7 +34,9 @@ export class App implements OnInit {
   get orgName(): string { return localStorage.getItem('orgName') ?? ''; }
 
   // only what the platform owner switched on for this organization
-  get navItems(): NavItem[] { return this.rawNav.filter(i => !i.module || session.hasModule(i.module)); }
+  get navItems(): NavItem[] {
+    return this.rawNav.filter(i => (!i.module || session.hasModule(i.module)) && !(i.management && session.isRestrictedIT));
+  }
 
   private get rawNav(): NavItem[] {
     if (this.role === 'SuperAdmin') {
@@ -45,30 +47,28 @@ export class App implements OnInit {
     }
     if (session.isVendor) {
       const v: NavItem[] = [{ path: '/vendor-home', label: 'الرئيسية', icon: '📊' }];
-      if (this.role === 'VendorIT') v.push({ path: '/admin', label: 'المستخدمون', icon: '👥' });
+      if (['VendorIT', 'VendorManagement'].includes(this.role)) v.push({ path: '/admin', label: 'المستخدمون', icon: '👥' });
       if (['VendorIT', 'VendorManagement', 'TeamLead', 'FieldEngineer'].includes(this.role)) v.push({ path: '/tickets', label: 'التذاكر', icon: '🎫', module: 'tickets' });
       if (['VendorIT', 'VendorManagement', 'TeamLead'].includes(this.role)) v.push({ path: '/plans', label: 'الصيانة الدورية', icon: '🗓️', module: 'plans' });
       if (['VendorIT', 'VendorManagement'].includes(this.role)) v.push({ path: '/vendor-clients', label: 'العملاء', icon: '🤝', module: 'tickets' });
       if (['VendorIT', 'VendorManagement', 'TeamLead'].includes(this.role)) v.push({ path: '/teams', label: 'الفرق', icon: '🧑‍🔧', module: 'teams' });
-      if (['VendorIT', 'VendorManagement'].includes(this.role)) v.push({ path: '/audit', label: 'سجل التدقيق', icon: '🧾' });
+      if (['VendorIT', 'VendorManagement'].includes(this.role)) v.push({ path: '/audit', label: 'سجل التدقيق', icon: '🧾', management: true });
       v.push({ path: '/inventory', label: 'المخزون', icon: '📦', module: 'inventory' });
       return v;
     }
     const items: NavItem[] = [
-      { path: '/dashboard', label: 'الرئيسية', icon: '📊', module: 'dashboard' },
+      { path: '/dashboard', label: 'الرئيسية', icon: '📊', module: 'dashboard', management: true },
       { path: '/devices', label: 'الأجهزة', icon: '🩺' },
-      { path: '/requests', label: 'الطلبات', icon: '📝', module: 'requests' },
+      { path: '/requests', label: 'الطلبات', icon: '📝', module: 'requests', management: true },
       { path: '/fault-reports', label: 'البلاغات', icon: '🚨' },
       { path: '/technicians', label: 'الفنيون', icon: '👷' },
       { path: '/companies', label: 'الشركات', icon: '🏭', module: 'companies' },
-      { path: '/vendor-tickets', label: 'الصيانة الخارجية', icon: '🔧', module: 'externalService' }
+      { path: '/vendor-tickets', label: 'الصيانة الخارجية', icon: '🔧', module: 'externalService', management: true }
     ];
-    if (session.has('overview')) items.push({ path: '/contracts', label: 'العقود', icon: '📑', module: 'contracts' });
-    if (session.has('store')) items.push({ path: '/store', label: 'مخزن الكهنة', icon: '📦', module: 'store' });
-    if (session.isOrgAdmin) {
-      items.push({ path: '/admin', label: 'الإدارة', icon: '⚙️' });
-      items.push({ path: '/audit', label: 'سجل التدقيق', icon: '🧾' });
-    }
+    if (session.has('overview')) items.push({ path: '/contracts', label: 'العقود', icon: '📑', module: 'contracts', management: true });
+    if (session.has('store')) items.push({ path: '/store', label: 'مخزن الكهنة', icon: '📦', module: 'store', management: true });
+    if (session.canManageUsers) items.push({ path: '/admin', label: 'الإدارة', icon: '⚙️' });
+    if (session.canSeeAudit) items.push({ path: '/audit', label: 'سجل التدقيق', icon: '🧾', management: true });
     return items;
   }
 
@@ -83,7 +83,7 @@ export class App implements OnInit {
   // so a change by the platform owner shows up without logging in again
   refreshModules() {
     if (!localStorage.getItem('token') || session.role === 'SuperAdmin') return;
-    this.http.get<any>(`${API}/account/modules`).subscribe({ next: r => localStorage.setItem('modules', JSON.stringify(r.modules ?? r.Modules ?? [])), error: () => {} });
+    this.http.get<any>(`${API}/account/modules`).subscribe({ next: r => { localStorage.setItem('modules', JSON.stringify(r.modules ?? r.Modules ?? [])); localStorage.setItem('separate', (r.separateDuties ?? r.SeparateDuties) ? '1' : '0'); }, error: () => {} });
   }
   refreshUnread() {
     if (!localStorage.getItem('token') || !this.showBell) { this.unread = 0; return; }
