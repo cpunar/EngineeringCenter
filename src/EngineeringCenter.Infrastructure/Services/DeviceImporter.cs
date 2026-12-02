@@ -1,4 +1,4 @@
-using EngineeringCenter.Application.Entities;
+﻿using EngineeringCenter.Application.Entities;
 using EngineeringCenter.Application.Enums;
 using EngineeringCenter.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +22,7 @@ public class ImportIssue
     public string Status { get; set; } = "";                 // rejected | duplicate | warning
     public List<string> Messages { get; set; } = new();
     public Dictionary<string, string> Values { get; set; } = new();   // the original cells, so nothing is lost
+    public Dictionary<string, string> Fields { get; set; } = new();   // column header -> what is wrong in that cell
 }
 
 public class ImportReport
@@ -37,6 +38,7 @@ public class ImportReport
     public int NewBrands { get; set; }
     public int NewCompanies { get; set; }
     public List<string> IgnoredColumns { get; set; } = new();
+    public List<string> Columns { get; set; } = new();               // the recognised columns, in sheet order (for the fix screen)
     public List<string> Notes { get; set; } = new();
     public List<ImportIssue> Issues { get; set; } = new();
     public string Message { get; set; } = "";
@@ -160,6 +162,7 @@ public class DeviceImporter
             report.Message = report.Fatal;
             return report;
         }
+        report.Columns = headers.Where(known.Contains).ToList();
         foreach (var h in headers)
             if (!string.IsNullOrWhiteSpace(h) && !known.Contains(h) && !Regex.IsMatch(h, @"^Column\d+$"))
                 report.IgnoredColumns.Add(h);                        // data in these columns is NOT imported — tell the user
@@ -219,10 +222,17 @@ public class DeviceImporter
             if (row.Cells.Values.All(v => Text(v) == null)) continue;           // a completely empty row is not a record
             report.Total++;
 
-            var errors = new List<string>(); var warns = new List<string>();
+            var errors = new List<string>(); var warns = new List<string>(); var fieldErr = new Dictionary<string, string>();
+            // records an error against the exact column so the screen can point at the cell
+            void Err(string field, string msg)
+            {
+                errors.Add(msg);
+                var h = col.GetValueOrDefault(field) ?? field;
+                fieldErr[h] = fieldErr.TryGetValue(h, out var old) ? old + " · " + msg : msg;
+            }
 
             var typeName = Txt(row, "type");
-            if (typeName == null) errors.Add("اسم الجهاز فارغ");
+            if (typeName == null) Err("type", "اسم الجهاز فارغ");
             var deptName = Collapse(Txt(row, "dept") ?? "غير محدد");
             var brandName = Collapse(Txt(row, "brand") ?? "غير معروف").ToUpperInvariant();
             var modelRaw = Txt(row, "model");
@@ -234,33 +244,33 @@ public class DeviceImporter
             var companyName = Txt(row, "company");
 
             if (serial != null && Regex.IsMatch(serial, @"^\d(\.\d+)?E[+-]?\d+$", RegexOptions.IgnoreCase))
-                errors.Add("الرقم المسلسل ظهر بصيغة علمية (E+). اجعل العمود \"نص\" في الإكسل ثم أعد إدخاله");
-            if (typeName != null && typeName.Length > 200) errors.Add("اسم الجهاز أطول من 200 حرف");
-            if (deptName.Length > 200) errors.Add("اسم القسم أطول من 200 حرف");
-            if (brandName.Length > 200) errors.Add("الماركة أطول من 200 حرف");
-            if (model.Length > 200) errors.Add("الموديل أطول من 200 حرف");
-            if (serial != null && serial.Length > 100) errors.Add("الرقم المسلسل أطول من 100 حرف");
-            if (notes != null && notes.Length > 2000) errors.Add("الملاحظات أطول من 2000 حرف");
-            if (custodian != null && custodian.Length > 200) errors.Add("اسم صاحب العهدة أطول من 200 حرف");
-            if (companyName != null && companyName.Length > 200) errors.Add("اسم الشركة أطول من 200 حرف");
+                Err("serial", "الرقم المسلسل ظهر بصيغة علمية (E+). اجعل العمود \"نص\" في الإكسل ثم أعد إدخاله");
+            if (typeName != null && typeName.Length > 200) Err("type", "اسم الجهاز أطول من 200 حرف");
+            if (deptName.Length > 200) Err("dept", "اسم القسم أطول من 200 حرف");
+            if (brandName.Length > 200) Err("brand", "الماركة أطول من 200 حرف");
+            if (model.Length > 200) Err("model", "الموديل أطول من 200 حرف");
+            if (serial != null && serial.Length > 100) Err("serial", "الرقم المسلسل أطول من 100 حرف");
+            if (notes != null && notes.Length > 2000) Err("notes", "الملاحظات أطول من 2000 حرف");
+            if (custodian != null && custodian.Length > 200) Err("custodian", "اسم صاحب العهدة أطول من 200 حرف");
+            if (companyName != null && companyName.Length > 200) Err("company", "اسم الشركة أطول من 200 حرف");
 
             if (phone != null)
             {
                 var digits = Regex.Replace(phone, @"\D", "");
                 if (digits == phone && ((digits.Length == 10 && digits[0] == '1') || (digits.Length == 9 && digits[0] == '5')))
                 { phone = "0" + phone; warns.Add("رقم التواصل فقد الصفر الأول في الإكسل، تمت إضافته"); }
-                if (phone.Length > 50) errors.Add("رقم التواصل أطول من 50 حرفًا");
+                if (phone.Length > 50) Err("phone", "رقم التواصل أطول من 50 حرفًا");
             }
 
             var state = DeviceState.InService;
             var stateText = Txt(row, "state");
             if (stateText != null && !States.TryGetValue(Key(stateText), out state) && !States.TryGetValue(stateText, out state))
-                errors.Add($"الحالة الفنية غير معروفة: \"{stateText}\"");
+                Err("state", $"الحالة الفنية غير معروفة: \"{stateText}\"");
 
             DateOnly? warrantyEnd = null, contractStart = null, contractEnd = null;
             foreach (var (field, label) in new[] { ("warrantyEnd", "انتهاء الضمان"), ("contractStart", "بدء العقد"), ("contractEnd", "انتهاء العقد") })
             {
-                if (!TryDate(Raw(row, field), out var dt, out var err)) errors.Add($"{err}: {label} \"{Text(Raw(row, field))}\"");
+                if (!TryDate(Raw(row, field), out var dt, out var err)) Err(field, $"{err}: {label} \"{Text(Raw(row, field))}\"");
                 else if (field == "warrantyEnd") warrantyEnd = dt;
                 else if (field == "contractStart") contractStart = dt;
                 else contractEnd = dt;
@@ -275,14 +285,14 @@ public class DeviceImporter
                 var ck = Key(contractText);
                 if (ck is "نعم" or "yes" or "y" or "true" or "1" or "موجود") hasContract = true;
                 else if (ck is "لا" or "no" or "n" or "false" or "0" or "لا يوجد") hasContract = false;
-                else errors.Add($"عقد الصيانة غير مفهوم: \"{contractText}\" (اكتب نعم أو لا)");
+                else Err("contract", $"عقد الصيانة غير مفهوم: \"{contractText}\" (اكتب نعم أو لا)");
             }
 
             bool newDept = !depts.ContainsKey(Key(deptName));
             bool newType = typeName != null && !types.ContainsKey(Key(typeName));
-            if (newDept && nextDept > 999) errors.Add("تجاوز عدد الأقسام الحد المسموح (999)");
+            if (newDept && nextDept > 999) Err("dept", "تجاوز عدد الأقسام الحد المسموح (999)");
 
-            if (errors.Count > 0) { report.Rejected++; report.Issues.Add(Issue(row, "rejected", errors.Concat(warns))); continue; }
+            if (errors.Count > 0) { report.Rejected++; report.Issues.Add(Issue(row, "rejected", errors.Concat(warns), fieldErr)); continue; }
 
             // ---- duplicates ----
             string? dupReason = null;
@@ -376,9 +386,9 @@ public class DeviceImporter
             : $"معاينة فقط (لم يُحفظ شيء): سيُستورد {report.Imported} جهاز. مكرر: {report.Duplicates}. مرفوض: {report.Rejected}.";
         return report;
 
-        ImportIssue Issue(ImportRow r, string status, IEnumerable<string> msgs) => new()
+        ImportIssue Issue(ImportRow r, string status, IEnumerable<string> msgs, Dictionary<string, string>? fields = null) => new()
         {
-            Row = r.RowNumber, Status = status, Messages = msgs.ToList(),
+            Row = r.RowNumber, Status = status, Messages = msgs.ToList(), Fields = fields ?? new(),
             Values = r.Cells.Where(c => Text(c.Value) != null).ToDictionary(c => c.Key, c => Text(c.Value)!)
         };
     }

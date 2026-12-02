@@ -269,11 +269,74 @@ export class AdminComponent implements OnInit {
     if (!this.report || this.report.fatal || this.report.imported === 0) return;
     this.sendFile('http://localhost:5202/api/import/excel', r => {
       this.report = r; this.confirmed = !!r.committed;
-      if (r.committed) { this.selectedFile = null; this.loadAll(); }
+      if (r.committed) {
+        this.selectedFile = null; this.loadAll();
+        this.columns = r.columns ?? [];
+        this.importedTotal = r.imported;
+        this.fixRows = this.toFixRows(r);          // rejected rows go to the fix screen; nothing is lost
+      }
     });
   }
 
-  resetImport() { this.report = null; this.confirmed = false; this.selectedFile = null; this.uploadMessage = ''; }
+  // ---- fixing rejected rows on screen ----
+  columns: string[] = [];
+  fixRows: any[] = [];
+  importedTotal = 0;
+  fixMessage = '';
+
+  private toFixRows(r: any): any[] {
+    return (r.issues ?? []).filter((i: any) => i.status === 'rejected').map((i: any) => ({
+      row: i.row, cells: Object.fromEntries(this.columns.map(c => [c, i.values[c] ?? ''])),
+      fields: i.fields ?? {}, messages: i.messages ?? [], ok: false
+    }));
+  }
+
+  hasFieldErrors(r: any): boolean { return Object.keys(r.fields ?? {}).length > 0; }
+  get fixPending(): number { return this.fixRows.filter(r => !r.ok).length; }
+  get fixReady(): number { return this.fixRows.filter(r => r.ok).length; }
+
+  private sendFixed(commit: boolean) {
+    if (this.fixRows.length === 0 || this.isUploading) return;
+    this.isUploading = true; this.fixMessage = '';
+    const rows = this.fixRows.map(r => ({ row: r.row, cells: r.cells }));
+    this.http.post<any>('http://localhost:5202/api/import/rows', { commit, rows }).subscribe({
+      next: r => {
+        this.isUploading = false;
+        if (r.fatal) { this.fixMessage = '❌ ' + r.fatal; return; }
+        const byRow = new Map<number, any>((r.issues ?? []).map((i: any) => [i.row, i]));
+        if (commit) {
+          this.importedTotal += r.imported;
+          const left = this.fixRows.filter(x => byRow.get(x.row)?.status === 'rejected');
+          this.fixRows = left.map(x => { const i = byRow.get(x.row); return { ...x, fields: i.fields, messages: i.messages, ok: false }; });
+          this.fixMessage = `✅ تم استيراد ${r.imported} صف. مكرر: ${r.duplicates}. المتبقي للتصحيح: ${this.fixRows.length}`;
+          this.loadAll();
+        } else {
+          this.fixRows = this.fixRows.map(x => {
+            const i = byRow.get(x.row);
+            return i?.status === 'rejected' ? { ...x, fields: i.fields, messages: i.messages, ok: false }
+                 : { ...x, fields: {}, messages: i?.status === 'duplicate' ? i.messages : [], ok: i?.status !== 'duplicate' };
+          });
+          this.fixMessage = `سليم: ${r.imported} · مكرر: ${r.duplicates} · ما زال به خطأ: ${r.rejected}`;
+        }
+      },
+      error: err => { this.isUploading = false; this.fixMessage = '❌ ' + (typeof err.error === 'string' && err.error ? err.error : 'تعذر الفحص'); }
+    });
+  }
+
+  recheckFixed() { this.sendFixed(false); }
+  importFixed() { this.sendFixed(true); }
+  removeFixRow(i: number) { this.fixRows.splice(i, 1); }
+  editedCell(r: any, c: string) { r.ok = false; delete r.fields[c]; }
+
+  // stop: keep what was imported, hand back what was not, and close the fix screen
+  stopFixing() {
+    if (this.fixRows.length > 0 && !confirm(`سيتم تجاهل ${this.fixRows.length} صف لم يُستورد. سيُنزَّل ملف بها أولًا. متابعة؟`)) return;
+    this.downloadRows(this.fixRows.map(r => ({ row: r.row, messages: r.messages, values: r.cells })));
+    this.fixRows = [];
+    this.fixMessage = '';
+  }
+
+  resetImport() { this.report = null; this.confirmed = false; this.selectedFile = null; this.uploadMessage = ''; this.fixRows = []; this.fixMessage = ''; }
 
   statusLabel(s: string) { return s === 'rejected' ? '❌ مرفوض' : s === 'duplicate' ? '⏭️ مكرر' : '⚠️ تنبيه'; }
 
@@ -290,13 +353,16 @@ export class AdminComponent implements OnInit {
 
   // every row that was not imported, with its original values, so the user can fix it and upload again
   downloadUnimported() {
-    const rows = (this.report?.issues ?? []).filter((i: any) => i.status !== 'warning');
+    this.downloadRows((this.report?.issues ?? []).filter((i: any) => i.status !== 'warning'));
+  }
+
+  downloadRows(rows: { row: number; messages: string[]; values: Record<string, string> }[]) {
     if (rows.length === 0) return;
     const cols: string[] = [];
-    rows.forEach((i: any) => Object.keys(i.values).forEach(k => { if (!cols.includes(k)) cols.push(k); }));
+    rows.forEach(i => Object.keys(i.values).forEach(k => { if (!cols.includes(k)) cols.push(k); }));
     const esc = (v: any) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const lines = [['الصف', 'السبب', ...cols].map(esc).join(',')];
-    rows.forEach((i: any) => lines.push([i.row, i.messages.join(' | '), ...cols.map(c => i.values[c] ?? '')].map(esc).join(',')));
+    rows.forEach(i => lines.push([i.row, i.messages.join(' | '), ...cols.map(c => i.values[c] ?? '')].map(esc).join(',')));
     this.download(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), 'import-not-imported.csv');
   }
 }

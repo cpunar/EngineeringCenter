@@ -56,7 +56,39 @@
               <button class="btn btn-ghost" type="button" (click)="resetImport()">إلغاء</button>
             </div>
           } @else {
-            <div class="actions" style="margin-top:12px"><button class="btn btn-ghost" type="button" (click)="resetImport()">استيراد ملف آخر</button></div>
+            <p class="hint">تم حفظ {{ importedTotal }} جهاز.</p>
+            @if (fixRows.length > 0) {
+              <h4 style="margin-top:12px">صفوف تحتاج تصحيح ({{ fixRows.length }})</h4>
+              <p class="small muted">صحّح الخلايا الحمراء ثم اضغط "فحص". الصفوف السليمة تُستورد، وتبقى هنا غير السليمة. أو أوقف العملية وسيُنزَّل لك ملف بالصفوف المتبقية.</p>
+              <div class="table-wrap" style="max-height:420px;overflow:auto">
+                <table class="tbl">
+                  <thead><tr><th>الصف</th>@for (c of columns; track c) { <th>{{ c }}</th> }<th></th></tr></thead>
+                  <tbody>
+                    @for (r of fixRows; track r.row; let idx = $index) {
+                      <tr>
+                        <td class="ltr">{{ r.row }} {{ r.ok ? '✅' : '' }}@if (!r.ok && r.messages.length && !hasFieldErrors(r)) { <div class="small" style="color:#b3261e">{{ r.messages.join(' · ') }}</div> }</td>
+                        @for (c of columns; track c) {
+                          <td>
+                            <input class="input" style="min-width:110px" [class.input-error]="r.fields[c]" [title]="r.fields[c] || ''" [(ngModel)]="r.cells[c]" (ngModelChange)="editedCell(r, c)" />
+                            @if (r.fields[c]) { <div class="small" style="color:#b3261e">{{ r.fields[c] }}</div> }
+                          </td>
+                        }
+                        <td><button class="btn btn-ghost btn-sm" type="button" (click)="removeFixRow(idx)" title="تجاهل هذا الصف">✕</button></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if (fixMessage) { <p class="hint" style="margin-top:8px">{{ fixMessage }}</p> }
+              <div class="actions" style="margin-top:12px">
+                <button class="btn btn-ghost" type="button" (click)="recheckFixed()" [disabled]="isUploading">فحص</button>
+                <button class="btn btn-primary" type="button" (click)="importFixed()" [disabled]="isUploading">استيراد الصفوف السليمة</button>
+                <button class="btn btn-ghost" type="button" (click)="stopFixing()">إيقاف وتنزيل المتبقي</button>
+              </div>
+            } @else {
+              @if (fixMessage) { <p class="hint">{{ fixMessage }}</p> }
+              <div class="actions" style="margin-top:12px"><button class="btn btn-ghost" type="button" (click)="resetImport()">استيراد ملف آخر</button></div>
+            }
           }
         }
       </div>

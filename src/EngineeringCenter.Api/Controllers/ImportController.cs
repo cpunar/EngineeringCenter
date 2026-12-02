@@ -32,6 +32,25 @@ namespace EngineeringCenter.Api.Controllers
         [HttpPost("excel")]
         public Task<IActionResult> ImportExcel(IFormFile file) => Run(file, commit: true);
 
+        // Rows that were rejected and then corrected on screen: checked (commit=false) or imported (commit=true) with the same rules.
+        [HttpPost("rows")]
+        public async Task<IActionResult> Rows([FromBody] FixedRowsRequest req)
+        {
+            if (req?.Rows == null || req.Rows.Count == 0) return BadRequest("لا توجد صفوف.");
+            if (req.Rows.Count > DeviceImporter.MaxRows) return BadRequest("عدد الصفوف كبير.");
+            var headers = req.Rows.SelectMany(r => r.Cells.Keys).Distinct().ToList();
+            var rows = req.Rows.Select(r => new ImportRow
+            {
+                RowNumber = r.Row,
+                Cells = r.Cells.ToDictionary(c => c.Key, c => (object?)(string.IsNullOrWhiteSpace(c.Value) ? null : c.Value.Trim()))
+            }).ToList();
+            var actor = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            return Ok(await _importer.RunAsync(headers, rows, req.Commit, actor, "تصحيح يدوي"));
+        }
+
+        public class FixedRow { public int Row { get; set; } public Dictionary<string, string> Cells { get; set; } = new(); }
+        public class FixedRowsRequest { public bool Commit { get; set; } public List<FixedRow> Rows { get; set; } = new(); }
+
         private async Task<IActionResult> Run(IFormFile file, bool commit)
         {
             if (file == null || file.Length == 0) return BadRequest("No file uploaded.");

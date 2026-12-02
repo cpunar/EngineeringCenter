@@ -150,4 +150,21 @@ public class DeviceImporterTests
         var r = await Run(db, true, Row(2, "a", serial: "SAME"));
         Assert.Equal(1, r.Imported); Assert.Equal(0, r.Duplicates);
     }
+
+    [Fact]
+    public async Task Each_error_names_the_exact_column_and_a_corrected_row_then_imports()
+    {
+        using var db = Make(nameof(Each_error_names_the_exact_column_and_a_corrected_row_then_imports));
+        var bad = await Run(db, true, Row(2, "جهاز", serial: "S1", state: "غلط", warranty: "xx"));
+        var issue = Assert.Single(bad.Issues);
+        Assert.Contains("الحالة الفنية", issue.Fields.Keys);
+        Assert.Contains("تاريخ انتهاء الضمان", issue.Fields.Keys);
+        Assert.Contains("الجهاز", bad.Columns);
+        Assert.Empty(db.Devices);
+
+        // the engineer fixes the two cells on screen and sends the row again
+        var fixedRow = Row(2, "جهاز", serial: "S1", state: "في الخدمة", warranty: "2027-01-31");
+        var ok = await Run(db, true, fixedRow);
+        Assert.Equal(1, ok.Imported); Assert.Single(db.Devices);
+    }
 }
