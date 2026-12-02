@@ -373,10 +373,14 @@ textarea.input { min-height: 84px; resize: vertical; }
 
 /* ---- tables and list cards ---- */
 .table-wrap { overflow-x: auto; }
-table.tbl { width: 100%; border-collapse: collapse; }
-.tbl th { padding: 10px var(--space-3); font-size: var(--fs-xs); font-weight: 600; text-align: start; white-space: nowrap; color: var(--muted); border-bottom: 1px solid var(--border-strong); }
-.tbl td { padding: var(--space-3); vertical-align: middle; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
-.tbl tbody tr:hover { background: var(--surface-2); }
+table.tbl,
+table.table { width: 100%; border-collapse: collapse; }
+.tbl th,
+.table th { padding: 10px var(--space-3); font-size: var(--fs-xs); font-weight: 600; text-align: start; white-space: nowrap; color: var(--muted); border-bottom: 1px solid var(--border-strong); }
+.tbl td,
+.table td { padding: var(--space-3); vertical-align: middle; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.tbl tbody tr:hover,
+.table tbody tr:hover { background: var(--surface-2); }
 .tbl .row-actions { display: flex; gap: 6px; }
 
 .heat { width: 100%; font-size: var(--fs-sm); border-collapse: collapse; }
