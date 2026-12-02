@@ -29,11 +29,11 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   private render() {
     this.chart?.destroy();
-    const text = this.css('--text', '#222');
-    const grid = this.css('--border', '#ddd');
+    const text = this.css('--text', '#1d1d1f');
+    const grid = this.css('--border', '#e3e3e8');
     const palette = this.colors ?? [
-      this.css('--primary', '#0e7490'), this.css('--info', '#1d4ed8'), this.css('--success', '#15803d'),
-      this.css('--warn', '#b45309'), this.css('--danger', '#b91c1c'), '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#6b7280'
+      this.css('--primary', '#0071e3'), this.css('--info', '#00707a'), this.css('--success', '#1d7a38'),
+      this.css('--warn', '#9a4a00'), this.css('--danger', '#c20f1f'), '#5E5CE6', '#FF2D55', '#00A3B4', '#63B53E', '#8E8E93'
     ];
     const multi = this.type === 'doughnut';
     this.chart = new Chart(this.cv.nativeElement, {

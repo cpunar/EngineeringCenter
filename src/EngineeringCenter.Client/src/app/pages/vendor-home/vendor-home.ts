@@ -19,9 +19,9 @@ export class VendorHomeComponent implements OnInit {
   role = roleLabel(session.role);
 
   readonly statusText = ['بانتظار الخطاب', 'بانتظار الموافقة', 'مطلوبة', 'مُسندة', 'تم الفحص', 'بانتظار قطعة', 'تم الإصلاح', 'تم التركيب والتشغيل'];
-  readonly statusColors = ['#b45309', '#b45309', '#1d4ed8', '#0e7490', '#7c3aed', '#b91c1c', '#15803d', '#65a30d'];
+  readonly statusColors = ['#C77700', '#C77700', '#0071E3', '#00A3B4', '#5E5CE6', '#D70015', '#248A3D', '#63B53E'];
   readonly coverageText = ['خارج العقد', 'ضمان', 'تحت العقد'];
-  readonly coverageColors = ['#6b7280', '#15803d', '#1d4ed8'];
+  readonly coverageColors = ['#8E8E93', '#248A3D', '#0071E3'];
   readonly months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
   ngOnInit() { this.http.get<any>(`${API}/vendor-dashboard`).subscribe({ next: x => this.d = x, error: () => this.failed = true }); }
